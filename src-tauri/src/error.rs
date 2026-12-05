@@ -10,6 +10,8 @@ pub enum WarrenError {
     Timeout,
     #[error("{0}")]
     Git(String),
+    #[error("Git does not know who you are yet. Add a name and email to commit.")]
+    IdentityMissing,
     #[error("{0}")]
     Invalid(String),
     #[error(transparent)]
@@ -25,6 +27,7 @@ impl WarrenError {
             Self::GitTooOld(_) => "gitTooOld",
             Self::Timeout => "timeout",
             Self::Git(_) => "git",
+            Self::IdentityMissing => "identityMissing",
             Self::Invalid(_) => "invalid",
             Self::Io(_) => "io",
             Self::Database(_) => "database",

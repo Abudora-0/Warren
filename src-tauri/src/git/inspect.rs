@@ -37,13 +37,13 @@ pub fn inspect(git: &Git, path: &str) -> Repo {
             .and_then(|output| String::from_utf8_lossy(&output).trim().parse().ok());
     }
 
+    repo.dirty = status.dirty();
     repo.head_sha = status.head_sha;
     repo.branch = status.branch;
     repo.detached = status.detached;
     repo.upstream = status.upstream;
     repo.ahead = status.ahead;
     repo.behind = status.behind;
-    repo.dirty = status.dirty;
     repo.status = classify(&repo);
     repo
 }

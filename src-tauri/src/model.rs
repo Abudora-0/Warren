@@ -128,3 +128,156 @@ pub struct ScanSummary {
     /// Roots that were missing or too slow. Their cached repos are kept.
     pub unreachable: Vec<String>,
 }
+
+/// Serialised as the letter git uses.
+#[derive(Serialize, TS, Clone, Copy, Debug, PartialEq)]
+#[ts(export)]
+pub enum FileStatus {
+    #[serde(rename = "M")]
+    Modified,
+    #[serde(rename = "A")]
+    Added,
+    #[serde(rename = "D")]
+    Deleted,
+    #[serde(rename = "R")]
+    Renamed,
+    #[serde(rename = "U")]
+    Conflicted,
+    #[serde(rename = "?")]
+    Untracked,
+}
+
+/// One path in the working tree. A partly staged file has both sides set.
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct ChangedFile {
+    pub path: String,
+    pub old_path: Option<String>,
+    pub staged: Option<FileStatus>,
+    pub unstaged: Option<FileStatus>,
+}
+
+#[derive(Serialize, TS, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct Changes {
+    pub files: Vec<ChangedFile>,
+    /// A merge, rebase or similar that must be finished before committing here.
+    pub in_progress: Option<String>,
+}
+
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct Commit {
+    pub sha: String,
+    pub short: String,
+    pub subject: String,
+    pub body: String,
+    pub author_name: String,
+    pub author_email: String,
+    pub authored_at: i64,
+    pub parents: Vec<String>,
+    /// Already on a remote branch.
+    pub pushed: bool,
+}
+
+#[derive(Serialize, TS, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct History {
+    pub commits: Vec<Commit>,
+    pub has_more: bool,
+}
+
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct CommitFile {
+    pub path: String,
+    pub old_path: Option<String>,
+    pub status: FileStatus,
+}
+
+#[derive(Serialize, TS, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct CommitDetails {
+    pub commit: Commit,
+    /// Compared with the first parent.
+    pub files: Vec<CommitFile>,
+}
+
+/// Which diff of one file to read.
+#[derive(Deserialize, TS, Clone, Debug)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+#[ts(export)]
+pub enum DiffSpec {
+    Commit {
+        sha: String,
+        path: String,
+        old_path: Option<String>,
+    },
+    Staged {
+        path: String,
+        old_path: Option<String>,
+    },
+    Unstaged {
+        path: String,
+    },
+    Untracked {
+        path: String,
+    },
+}
+
+#[derive(Serialize, TS, Clone, Copy, Debug, PartialEq)]
+#[serde(rename_all = "lowercase")]
+#[ts(export)]
+pub enum LineKind {
+    Add,
+    Del,
+    Ctx,
+}
+
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct DiffLine {
+    pub kind: LineKind,
+    pub old_no: Option<u32>,
+    pub new_no: Option<u32>,
+    pub text: String,
+}
+
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct Hunk {
+    pub header: String,
+    pub lines: Vec<DiffLine>,
+}
+
+#[derive(Serialize, TS, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct Diff {
+    pub hunks: Vec<Hunk>,
+    pub binary: bool,
+    /// Lines cut from a very long diff.
+    pub hidden_lines: u32,
+    /// The file is too big to read without being asked.
+    pub too_large: bool,
+}
+
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct Identity {
+    pub name: Option<String>,
+    pub email: Option<String>,
+}

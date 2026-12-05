@@ -1,4 +1,4 @@
-use std::io::Read;
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::mpsc::{self, Receiver};
@@ -31,7 +31,7 @@ impl Git {
     }
 
     fn version(&self) -> Result<String> {
-        let output = execute(self.command().arg("--version"), TIMEOUT)?;
+        let output = execute(self.command().arg("--version"), None, false, TIMEOUT)?;
         let text = String::from_utf8_lossy(&output);
         text.trim()
             .strip_prefix("git version ")
@@ -41,11 +41,31 @@ impl Git {
 
     /// Runs `git -C <repo> <args>` and returns stdout.
     pub fn run(&self, repo: &Path, args: &[&str], timeout: Duration) -> Result<Vec<u8>> {
+        execute(&mut self.at(repo, args), None, false, timeout)
+    }
+
+    /// Like `run`, with `input` written to git's stdin.
+    pub fn run_with_input(
+        &self,
+        repo: &Path,
+        args: &[&str],
+        input: &[u8],
+        timeout: Duration,
+    ) -> Result<Vec<u8>> {
+        execute(&mut self.at(repo, args), Some(input), false, timeout)
+    }
+
+    /// For commands such as `config --get`, where exit code 1 is an answer.
+    pub fn query(&self, repo: &Path, args: &[&str]) -> Result<Vec<u8>> {
+        execute(&mut self.at(repo, args), None, true, TIMEOUT)
+    }
+
+    fn at(&self, repo: &Path, args: &[&str]) -> Command {
         let mut command = self.command();
         // A repo's own config must not be able to launch programs just by being scanned.
         command.args(["-c", "core.fsmonitor=false", "-c", "core.quotepath=false"]);
         command.arg("-C").arg(repo).args(args);
-        execute(&mut command, timeout)
+        command
     }
 
     fn command(&self) -> Command {
@@ -108,12 +128,28 @@ fn is_supported(version: &str) -> bool {
     }
 }
 
-fn execute(command: &mut Command, timeout: Duration) -> Result<Vec<u8>> {
+fn execute(
+    command: &mut Command,
+    input: Option<&[u8]>,
+    allow_one: bool,
+    timeout: Duration,
+) -> Result<Vec<u8>> {
+    let stdin = match input {
+        Some(_) => Stdio::piped(),
+        None => Stdio::null(),
+    };
     let mut child = command
-        .stdin(Stdio::null())
+        .stdin(stdin)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()?;
+    if let (Some(input), Some(mut pipe)) = (input, child.stdin.take()) {
+        let input = input.to_vec();
+        thread::spawn(move || {
+            // Git may exit without reading everything; its exit code reports that.
+            let _ = pipe.write_all(&input);
+        });
+    }
     // Pipes are drained on their own threads so a chatty command cannot block.
     let stdout = drain(child.stdout.take());
     let stderr = drain(child.stderr.take());
@@ -137,7 +173,7 @@ fn execute(command: &mut Command, timeout: Duration) -> Result<Vec<u8>> {
         pipe.recv_timeout(Duration::from_secs(5))
             .map_err(|_| WarrenError::Timeout)
     };
-    if status.success() {
+    if status.success() || (allow_one && status.code() == Some(1)) {
         read(stdout)
     } else {
         let message = String::from_utf8_lossy(&read(stderr)?).trim().to_string();
