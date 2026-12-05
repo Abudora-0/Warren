@@ -1,0 +1,114 @@
+.edit {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.edit__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.edit__note {
+  font-size: 12px;
+}
+
+.edit__warning,
+.edit__error {
+  padding: 10px 12px;
+  border: var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--amber);
+  font-size: 13px;
+}
+
+/* Git and hook output can run to many lines. */
+.edit__error {
+  max-height: 120px;
+  overflow: auto;
+  background: var(--diff-del-bg);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.edit__confirm {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.edit__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.edit__cancel,
+.edit__ask {
+  margin-right: auto;
+}
+
+.edit__ask {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.editor {
+  display: grid;
+  max-height: 220px;
+  overflow: auto;
+  border: var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--white);
+}
+
+.editor:focus-within {
+  outline: 3px solid var(--rose);
+  outline-offset: 2px;
+}
+
+/* Both layers must wrap identically for the marks to line up. */
+.editor__marks,
+.editor__input {
+  grid-area: 1 / 1;
+  min-width: 0;
+  padding: 12px 14px;
+  line-height: 1.7;
+  letter-spacing: normal;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 4;
+}
+
+.editor__marks {
+  color: transparent;
+}
+
+.editor__flagged {
+  background: var(--diff-del-bg);
+}
+
+.editor__flagged span {
+  text-decoration: line-through;
+  text-decoration-color: var(--diff-del-fg);
+}
+
+.editor__input {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  resize: none;
+  user-select: text;
+}
+
+.editor__input:focus-visible {
+  outline: none;
+}

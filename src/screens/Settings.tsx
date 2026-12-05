@@ -97,10 +97,10 @@ function GitCard() {
         />
       </div>
       <label className="field">
-        <span className="field__label">AI trailer patterns to flag, one per line</span>
+        <span className="field__label">AI trailer patterns to flag, one per line. * matches anything.</span>
         <textarea
           className="input mono"
-          rows={3}
+          rows={6}
           spellCheck={false}
           value={settings.trailerPatterns.join("\n")}
           onChange={(e) => void update({ trailerPatterns: e.target.value.split("\n") })}

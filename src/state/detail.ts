@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { api, errorKind, errorMessage } from "../lib/ipc";
-import type { Changes, Commit, Repo } from "../model";
+import type { Backup, Changes, Commit, Repo, RewriteRequest, Rewritten } from "../model";
 
 const PAGE = 200;
 
@@ -23,6 +23,12 @@ interface DetailState {
   needsIdentity: boolean;
   /** Unsent commit messages, kept per repo. */
   drafts: Record<string, Draft>;
+  /** The last rewrite, while it can still be taken back. */
+  undo: Backup | null;
+  /** A git hook saved the last reworded message differently. */
+  hookAdjusted: boolean;
+  /** Undo notices closed since Warren started. */
+  dismissedUndos: string[];
   open: (repoId: string | null) => Promise<void>;
   repoChanged: (repo: Repo) => void;
   loadMore: () => Promise<void>;
@@ -31,6 +37,11 @@ interface DetailState {
   commit: () => Promise<void>;
   saveIdentity: (name: string, email: string, global: boolean) => Promise<void>;
   dismiss: () => void;
+  /** Unlike the other changes, failures are thrown for the editor to show. */
+  rewrite: (request: RewriteRequest) => Promise<Rewritten | null>;
+  /** Resolves to whether the rewrite was taken back. */
+  undoRewrite: () => Promise<boolean>;
+  dismissUndo: (key: string) => void;
 }
 
 const EMPTY = {
@@ -40,6 +51,8 @@ const EMPTY = {
   busy: false,
   error: null,
   needsIdentity: false,
+  undo: null,
+  hookAdjusted: false,
 };
 
 /** What has to differ before history is worth reading again. */
@@ -69,8 +82,8 @@ export const useDetail = create<DetailState>((set, get) => {
     const ticket = ++historyTicket;
     try {
       const limit = Math.max(PAGE, get().commits?.length ?? 0);
-      const history = await api.getHistory(id, 0, limit);
-      if (ticket === historyTicket) set(history);
+      const [history, undo] = await Promise.all([api.getHistory(id, 0, limit), api.getUndo(id)]);
+      if (ticket === historyTicket) set({ ...history, undo });
     } catch (error) {
       if (ticket === historyTicket) fail(id, error);
     }
@@ -107,6 +120,7 @@ export const useDetail = create<DetailState>((set, get) => {
     repoId: null,
     revision: 0,
     drafts: {},
+    dismissedUndos: [],
 
     open: async (repoId) => {
       if (repoId === get().repoId) return;
@@ -168,6 +182,39 @@ export const useDetail = create<DetailState>((set, get) => {
       }),
 
     dismiss: () => set({ error: null, needsIdentity: false }),
+
+    rewrite: async (request) => {
+      const id = get().repoId;
+      if (!id || get().busy) return null;
+      set({ busy: true, error: null, hookAdjusted: false });
+      try {
+        const done = await api.rewriteMessage(id, request);
+        if (get().repoId === id) {
+          set({ hookAdjusted: done.adjusted });
+          // The watcher may have read the branch before the backup was finished.
+          await loadHistory(id);
+        }
+        return done;
+      } finally {
+        if (get().repoId === id) set({ busy: false });
+      }
+    },
+
+    undoRewrite: async () => {
+      const backup = get().undo;
+      let undone = false;
+      if (backup) {
+        await act(async (id) => {
+          await api.undoRewrite(id, backup.id);
+          undone = true;
+          set({ hookAdjusted: false });
+          await loadHistory(id);
+        });
+      }
+      return undone;
+    },
+
+    dismissUndo: (key) => set((s) => ({ dismissedUndos: [...s.dismissedUndos, key] })),
   };
 });
 

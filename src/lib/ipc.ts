@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import type {
+  Backup,
   Changes,
   CommitDetails,
   Diff,
@@ -13,7 +14,11 @@ import type {
   InitOptions,
   InitPlan,
   InitReport,
+  MessageCheck,
   Repo,
+  RewritePlan,
+  RewriteRequest,
+  Rewritten,
   ScanProgress,
   ScanSummary,
   Settings,
@@ -41,6 +46,13 @@ export const api = {
   getIdentity: (id: string) => invoke<Identity>("get_identity", { id }),
   setIdentity: (id: string, name: string, email: string, global: boolean) =>
     invoke<void>("set_identity", { id, name, email, global }),
+  previewRewrite: (id: string, sha: string) =>
+    invoke<RewritePlan>("preview_rewrite", { id, sha }),
+  checkMessage: (message: string) => invoke<MessageCheck>("check_message", { message }),
+  rewriteMessage: (id: string, request: RewriteRequest) =>
+    invoke<Rewritten>("rewrite_message", { id, request }),
+  getUndo: (id: string) => invoke<Backup | null>("get_undo", { id }),
+  undoRewrite: (id: string, backup: string) => invoke<void>("undo_rewrite", { id, backup }),
   initCheck: (path: string) => invoke<InitCheck>("init_check", { path }),
   previewInit: (path: string, options: InitOptions) =>
     invoke<InitPlan>("preview_init", { path, options }),

@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
+import { DetailNotices } from "../components/DetailNotices";
 import { DiffPanel } from "../components/DiffPanel";
+import { EditMessage } from "../components/EditMessage";
 import { FileStatusMark } from "../components/FileStatus";
 import { HistoryAside } from "../components/HistoryAside";
 import { RepoGone } from "../components/RepoGone";
@@ -10,7 +12,7 @@ import type { Commit, CommitDetails, CommitFile } from "../model";
 import { useRepos } from "../state/repos";
 import "./Detail.css";
 
-function Header({ commit }: { commit: Commit }) {
+function Header({ commit, onEdit }: { commit: Commit; onEdit?: () => void }) {
   const [copied, setCopied] = useState(false);
 
   const copyHash = async () => {
@@ -32,7 +34,7 @@ function Header({ commit }: { commit: Commit }) {
         <button className="btn" onClick={() => void copyHash()}>
           {copied ? "Copied" : "Copy hash"}
         </button>
-        <button className="btn btn--cta" disabled title="Arrives with message editing">
+        <button className="btn btn--cta" disabled={!onEdit} onClick={onEdit}>
           Edit message
         </button>
       </div>
@@ -82,6 +84,7 @@ export function CommitDetail({ repoId, sha }: { repoId: string; sha: string }) {
   const repo = useRepos((s) => s.repos.find((item) => item.id === repoId));
   const [details, setDetails] = useState<CommitDetails | null>(null);
   const [error, setError] = useState("");
+  const [editing, setEditing] = useState(false);
 
   // `ahead` changes after a push, which changes the pushed state.
   useEffect(() => {
@@ -101,6 +104,7 @@ export function CommitDetail({ repoId, sha }: { repoId: string; sha: string }) {
     <>
       <HistoryAside repo={repo} selectedId={sha} />
       <div className="detail">
+        <DetailNotices />
         {error ? (
           <div className="notice notice--error" role="alert">
             <span className="selectable">{error}</span>
@@ -111,9 +115,13 @@ export function CommitDetail({ repoId, sha }: { repoId: string; sha: string }) {
           </p>
         ) : (
           <>
-            <Header commit={details.commit} />
-            {details.commit.body && (
-              <div className="detail__body selectable">{details.commit.body}</div>
+            <Header commit={details.commit} onEdit={editing ? undefined : () => setEditing(true)} />
+            {editing ? (
+              <EditMessage repo={repo} sha={sha} onClose={() => setEditing(false)} />
+            ) : (
+              details.commit.body && (
+                <div className="detail__body selectable">{details.commit.body}</div>
+              )
             )}
             <Files repoId={repoId} sha={sha} files={details.files} />
           </>
