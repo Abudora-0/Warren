@@ -71,6 +71,16 @@ impl Store {
         Ok(repos)
     }
 
+    pub fn repo(&self, id: &str) -> Result<Option<Repo>> {
+        let data: Option<String> = self
+            .lock()
+            .query_row("SELECT data FROM repos WHERE id = ?1", params![id], |row| {
+                row.get(0)
+            })
+            .optional()?;
+        Ok(data.and_then(|data| serde_json::from_str(&data).ok()))
+    }
+
     pub fn save_repo(&self, repo: &Repo) -> Result<()> {
         self.lock().execute(
             "INSERT OR REPLACE INTO repos (id, data) VALUES (?1, ?2)",

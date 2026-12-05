@@ -1,6 +1,6 @@
 use tauri::State;
 
-use super::AppState;
+use super::{repos, AppState};
 use crate::error::Result;
 use crate::git::runner;
 use crate::model::{GitInfo, Settings};
@@ -13,7 +13,13 @@ pub fn get_settings(state: State<AppState>) -> Result<Settings> {
 
 #[tauri::command(async)]
 pub fn set_settings(state: State<AppState>, settings: Settings) -> Result<()> {
-    state.store.save_settings(&settings)
+    let watching = state.store.settings()?.live_watch;
+    state.store.save_settings(&settings)?;
+    // Settings are saved on every keystroke, so only rewatch when that changed.
+    if watching != settings.live_watch {
+        repos::sync_watcher(&state)?;
+    }
+    Ok(())
 }
 
 #[tauri::command(async)]
