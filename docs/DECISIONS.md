@@ -58,3 +58,17 @@ Choices made where the spec and the design canvas leave a gap or differ.
 - **Failures** undo nothing. "Try again" carries on in the same folder. "Remove .git" is offered only for a `.git` that Warren made since it started and that holds no commits.
 - **Repos a scan would not reach** (outside the watched folders, too deep, or inside another repo) are added as watched folders, otherwise the next scan would drop them.
 - **Dropping** a folder works anywhere on the choose screen.
+
+## Phase 5: message editing
+
+- **Older pushed commits are refused.** Only the newest commit can be reworded once pushed, behind a checkbox, and a second one on main or master. Rewriting more pushed history is out of scope.
+- **Undo moves the branch with `reset --soft`**, not the `--hard` in the spec. Warren first checks that both tips hold the same files, so nothing in the working tree or index needs to change.
+- **"Nothing newer exists"** is checked with a second ref, `refs/warren/result/<branch>/<time>`, that records where each rewrite left the branch. It survives restarts, and several rewrites unwind newest first. The latest 20 per repo are kept.
+- **Rewording older commits** is git's own interactive rebase. Settings that would make it do more (autosquash, update refs, autostash and similar) are switched off for that one command. Merges in the way, shallow roots and uncommitted changes to tracked files are refused. Stashing is not offered.
+- **Amending the newest commit** changes only the message (`--amend --only`). It is refused while anything is staged, as the spec asks.
+- **Committer.** Kept when all rewritten commits share one, even if it is not you. When they differ, git cannot keep each, so Warren asks first. Authors and author dates always stay.
+- **Signatures** are not preserved unless git signs commits automatically. Branches and tags that still point at old commits are listed. Neither blocks.
+- **Hooks run** during a rewrite. If one fails, the branch is put back. If one changes the message, Warren says so.
+- **Pushing** after a rewrite is left to you.
+- **Trailer patterns** match whole lines, ignoring case, with `*` for any text. The subject is never flagged. The defaults lean on tool addresses, so people such as Claude Dupont or Devin Raider are left alone. Patterns already saved in Settings are not replaced.
+- **"Warn before rewriting history"** asks once more before rewording unpushed commits. Pushed ones always need the checkboxes.
