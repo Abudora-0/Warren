@@ -1,10 +1,10 @@
-use tauri::State;
+use tauri::{AppHandle, State};
 
 use super::{repos, AppState};
 use crate::error::Result;
 use crate::git::runner;
 use crate::model::{GitInfo, Settings};
-use crate::platform;
+use crate::{platform, startup};
 
 #[tauri::command(async)]
 pub fn get_settings(state: State<AppState>) -> Result<Settings> {
@@ -12,11 +12,15 @@ pub fn get_settings(state: State<AppState>) -> Result<Settings> {
 }
 
 #[tauri::command(async)]
-pub fn set_settings(state: State<AppState>, settings: Settings) -> Result<()> {
-    let watching = state.store.settings()?.live_watch;
+pub fn set_settings(app: AppHandle, state: State<AppState>, settings: Settings) -> Result<()> {
+    // Settings are saved on every keystroke, so only act on what changed.
+    let before = state.store.settings()?;
+    // Before saving, so a refusal from Windows leaves the switch where it was.
+    if before.start_with_windows != settings.start_with_windows {
+        startup::apply(&app, settings.start_with_windows)?;
+    }
     state.store.save_settings(&settings)?;
-    // Settings are saved on every keystroke, so only rewatch when that changed.
-    if watching != settings.live_watch {
+    if before.live_watch != settings.live_watch {
         repos::sync_watcher(&state)?;
     }
     Ok(())

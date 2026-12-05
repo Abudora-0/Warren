@@ -4,10 +4,12 @@ mod git;
 mod model;
 mod platform;
 mod scanner;
+mod startup;
 mod store;
 #[cfg(test)]
 mod testing;
 mod trailers;
+mod tray;
 mod watcher;
 
 use tauri::Manager;
@@ -16,10 +18,16 @@ use commands::{changes, history, init, repos, rewrite, settings, AppState};
 
 pub fn run() {
     tauri::Builder::default()
+        // Registered first, so a second launch stops before doing any work.
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+            tray::show_window(app)
+        }))
         .plugin(tauri_plugin_dialog::init())
+        .on_window_event(tray::on_window_event)
         .setup(|app| {
             let folder = platform::data_dir().ok_or("APPDATA is not set")?;
             let store = store::Store::open(&folder)?;
+            let start_with_windows = store.settings()?.start_with_windows;
             let handle = app.handle().clone();
             let watcher = watcher::Watcher::start(move |path| {
                 if let Err(error) = repos::refresh(&handle, path) {
@@ -28,6 +36,7 @@ pub fn run() {
             })?;
             app.manage(AppState::new(store, watcher));
             repos::sync_watcher(&app.state::<AppState>())?;
+            startup::launch(app.handle(), start_with_windows);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

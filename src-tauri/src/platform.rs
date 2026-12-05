@@ -1,12 +1,17 @@
 //! Everything that is specific to Windows lives here.
 
-use std::env;
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::{env, io};
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const GIT_DOWNLOAD_URL: &str = "https://git-scm.com/download/win";
+const RUN_KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
+/// The installer removes the value of this name when Warren is uninstalled.
+const RUN_VALUE: &str = "Warren";
+/// Passed when Windows starts Warren at sign-in.
+pub const HIDDEN_FLAG: &str = "--hidden";
 
 pub fn hide_console(command: &mut Command) {
     command.creation_flags(CREATE_NO_WINDOW);
@@ -119,6 +124,43 @@ pub fn suggested_roots() -> Vec<String> {
     found
 }
 
+/// Adds or removes Warren among the programs Windows starts at sign-in.
+pub fn set_start_with_windows(enabled: bool) -> io::Result<()> {
+    // Overridable so tests never touch the real startup list.
+    let key = env::var("WARREN_RUN_KEY").unwrap_or_else(|_| RUN_KEY.into());
+    set_run_entry(&key, enabled)
+}
+
+fn set_run_entry(key: &str, enabled: bool) -> io::Result<()> {
+    if enabled {
+        let command = format!("\"{}\" {HIDDEN_FLAG}", env::current_exe()?.display());
+        reg(&[
+            "add", key, "/v", RUN_VALUE, "/t", "REG_SZ", "/d", &command, "/f",
+        ])?;
+    } else if reg(&["query", key, "/v", RUN_VALUE]).is_ok() {
+        reg(&["delete", key, "/v", RUN_VALUE, "/f"])?;
+    }
+    Ok(())
+}
+
+fn reg(args: &[&str]) -> io::Result<String> {
+    // The full path, so nothing else called reg.exe can run instead.
+    let windows = env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into());
+    let mut command = Command::new(PathBuf::from(windows).join(r"System32\reg.exe"));
+    command.args(args);
+    hide_console(&mut command);
+    let output = command.output()?;
+    if output.status.success() {
+        Ok(String::from_utf8_lossy(&output.stdout).into_owned())
+    } else {
+        let reason = String::from_utf8_lossy(&output.stderr);
+        Err(io::Error::other(format!(
+            "Windows did not change the sign-in programs. {}",
+            reason.trim()
+        )))
+    }
+}
+
 pub fn open_git_download() -> std::io::Result<()> {
     Command::new("explorer").arg(GIT_DOWNLOAD_URL).spawn()?;
     Ok(())
@@ -133,6 +175,20 @@ mod tests {
         assert_eq!(strip_verbatim(r"\\?\D:\Code"), r"D:\Code");
         assert_eq!(strip_verbatim(r"\\?\UNC\nas\work"), r"\\nas\work");
         assert_eq!(strip_verbatim(r"D:\Code"), r"D:\Code");
+    }
+
+    #[test]
+    fn adds_and_removes_the_sign_in_entry() {
+        // A key of its own: the real startup list is never touched.
+        let key = format!(r"HKCU\Software\WarrenTest-{}", std::process::id());
+        set_run_entry(&key, true).unwrap();
+        let entry = reg(&["query", &key, "/v", RUN_VALUE]).unwrap();
+        assert!(entry.contains(".exe\" --hidden"), "{entry}");
+        set_run_entry(&key, false).unwrap();
+        assert!(reg(&["query", &key, "/v", RUN_VALUE]).is_err());
+        // Removing what is not there is fine.
+        set_run_entry(&key, false).unwrap();
+        reg(&["delete", &key, "/f"]).unwrap();
     }
 
     #[test]
