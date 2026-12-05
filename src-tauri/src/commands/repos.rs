@@ -60,10 +60,11 @@ pub async fn scan_roots(app: AppHandle) -> Result<ScanSummary> {
 
 fn scan(app: &AppHandle, state: &AppState) -> Result<ScanSummary> {
     let _running = lock(&state.scanning);
+    lock(&state.adopted).clear();
 
     let git = state.git()?;
     let roots = state.store.roots()?;
-    let outcome = scanner::scan(&git, &roots, |repo, progress| {
+    let mut outcome = scanner::scan(&git, &roots, |repo, progress| {
         // A failed write only costs this repo its cache entry; the scan carries on.
         if let Err(error) = state.store.save_repo(&repo) {
             eprintln!("could not cache {}: {error}", repo.path);
@@ -72,6 +73,7 @@ fn scan(app: &AppHandle, state: &AppState) -> Result<ScanSummary> {
         let _ = app.emit("scan:progress", progress);
     });
 
+    outcome.found.extend(lock(&state.adopted).iter().cloned());
     // Roots may have been removed while the scan ran.
     let current = state.store.roots()?;
     let cached = state.store.repos()?;

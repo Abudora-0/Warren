@@ -11,7 +11,7 @@ mod watcher;
 
 use tauri::Manager;
 
-use commands::{changes, history, repos, settings, AppState};
+use commands::{changes, history, init, repos, settings, AppState};
 
 pub fn run() {
     tauri::Builder::default()
@@ -47,6 +47,11 @@ pub fn run() {
             changes::commit,
             changes::get_identity,
             changes::set_identity,
+            init::init_check,
+            init::preview_init,
+            init::init_repo,
+            init::remove_git,
+            init::open_folder,
             settings::get_settings,
             settings::set_settings,
             settings::detect_git,

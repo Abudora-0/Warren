@@ -1,7 +1,7 @@
 //! Finds repos under the watched folders and reads their state.
 
 use std::collections::HashSet;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{mpsc, Mutex};
 use std::thread;
@@ -122,6 +122,23 @@ fn is_skipped(name: &str) -> bool {
         .any(|skipped| skipped.eq_ignore_ascii_case(name))
 }
 
+/// Whether scanning `root` would come across the repo at `path`.
+pub fn would_find(root: &str, path: &str) -> bool {
+    if !platform::is_within(path, root) {
+        return false;
+    }
+    let mut folder = PathBuf::from(root);
+    let inside = &path[root.trim_end_matches('\\').len()..];
+    let parts: Vec<&str> = inside.split('\\').filter(|part| !part.is_empty()).collect();
+    parts.len() <= MAX_DEPTH
+        && parts.iter().all(|part| {
+            // The walk stops at the first repo it meets.
+            let blocked = folder.join(".git").exists() || is_skipped(part);
+            folder.push(part);
+            !blocked
+        })
+}
+
 /// Cached repos that a finished scan proves are gone.
 pub fn stale<'a>(cached: &'a [Repo], roots: &[String], outcome: &Outcome) -> Vec<&'a str> {
     let under = |repo: &Repo, list: &[String]| {
@@ -181,6 +198,20 @@ mod tests {
         let nested = sandbox.repo("group/beta");
         let roots = [sandbox.root(), nested];
         assert_eq!(names(&sandbox, &roots), ["group/beta"]);
+    }
+
+    #[test]
+    fn knows_what_a_scan_would_reach() {
+        let sandbox = Sandbox::new();
+        let root = sandbox.root();
+        let found = |relative: &str| would_find(&root, &sandbox.folder(relative));
+        assert!(found("a/b"));
+        assert!(would_find(&root, &root));
+        assert!(!found("a/b/c/d/e/f/g"));
+        assert!(!found("web/node_modules/dep"));
+        sandbox.repo("outer");
+        assert!(!found("outer/inner"));
+        assert!(!would_find(&sandbox.folder("elsewhere"), &root));
     }
 
     #[test]

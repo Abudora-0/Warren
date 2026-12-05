@@ -2,9 +2,11 @@
 
 pub mod changes;
 pub mod history;
+pub mod init;
 pub mod repos;
 pub mod settings;
 
+use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard};
 
@@ -22,6 +24,10 @@ pub struct AppState {
     scanning: Mutex<()>,
     /// Likewise for commands that change a repo.
     writing: Mutex<()>,
+    /// Folders where an init failed partway and left a `.git` behind.
+    unfinished: Mutex<HashSet<String>>,
+    /// Repos added by hand, which a scan already under way will not have seen.
+    adopted: Mutex<HashSet<String>>,
     git: Mutex<Option<(Option<String>, Git)>>,
 }
 
@@ -32,6 +38,8 @@ impl AppState {
             watcher,
             scanning: Mutex::new(()),
             writing: Mutex::new(()),
+            unfinished: Mutex::default(),
+            adopted: Mutex::default(),
             git: Mutex::new(None),
         }
     }
