@@ -6,7 +6,7 @@ A local-first Windows app that finds every git repo on your PC, shows its state 
 
 ## Status
 
-Phase 1 of 6 (scaffold) is done: every screen renders with static mock data. Nothing reads or changes real repos yet.
+Phases 1 and 2 of 6 are done. Warren finds the repos in your watched folders and shows their real state on the burrow map. It only reads: history, committing and init are not wired up yet.
 
 - Spec and build order: [docs/SPEC.md](docs/SPEC.md)
 - Choices made along the way: [docs/DECISIONS.md](docs/DECISIONS.md)
@@ -21,4 +21,16 @@ pnpm install
 pnpm tauri dev
 ```
 
-`pnpm dev` runs just the web UI at http://localhost:1430.
+Run the Rust tests:
+
+```powershell
+pnpm test:rust
+```
+
+Tests use throwaway repos in the system temp folder. They also regenerate the TypeScript types in `src/bindings`.
+
+The Rust build folder grows over time. To empty it:
+
+```powershell
+pnpm clean:rust
+```
