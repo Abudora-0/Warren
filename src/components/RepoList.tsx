@@ -1,5 +1,6 @@
 import { DigInButton } from "../app/Sidebar";
 import { repoNote } from "../lib/format";
+import { moveFocus } from "../lib/keys";
 import type { Repo } from "../model";
 import { useRouter } from "../state/router";
 import { StatusDot } from "./StatusDot";
@@ -14,7 +15,7 @@ export function RepoList({ repos, currentId }: { repos: Repo[]; currentId?: stri
         <h2>Repos</h2>
         <span className="mono muted">{repos.length} found</span>
       </header>
-      <ul className="repo-list__items">
+      <ul className="repo-list__items" onKeyDown={moveFocus(".repo-list__item")}>
         {repos.map((repo) => (
           <li key={repo.id}>
             <button

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { plural } from "../lib/format";
 import { api, errorMessage } from "../lib/ipc";
 import type { MessageCheck, Repo, RewritePlan } from "../model";
@@ -89,7 +89,21 @@ export function EditMessage({ repo, sha, onClose }: Props) {
     };
   }, [message, trailerPatterns]);
 
+  // Escape backs out one step, but never throws away what was typed.
+  const escape = useRef(() => {});
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      escape.current();
+    };
+    // Capturing, so it is used up before the app takes it to mean "go back".
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, []);
+
   if (!plan || message === null) {
+    escape.current = onClose;
     return (
       <section className="card card--raised edit">
         <p className={error ? "edit__error" : "muted"} role="status">
@@ -113,6 +127,12 @@ export function EditMessage({ repo, sha, onClose }: Props) {
     message.trim() !== plan.message.trim() &&
     (!plan.pushed || (confirmed.pushed && (!plan.mainBranch || confirmed.main))) &&
     (plan.committers.length === 0 || confirmed.committer);
+
+  escape.current = () => {
+    if (saving) return;
+    if (asking) setAskedAbout("");
+    else if (message === plan.message) onClose();
+  };
 
   const edit = (value: string) => {
     setMessage(value);
@@ -146,7 +166,15 @@ export function EditMessage({ repo, sha, onClose }: Props) {
   };
 
   return (
-    <section className="card card--raised edit" aria-label="Edit message">
+    <section
+      className="card card--raised edit"
+      aria-label="Edit message"
+      onKeyDown={(event) => {
+        if (event.key !== "Enter" || !event.ctrlKey) return;
+        event.preventDefault();
+        if (ready) void save();
+      }}
+    >
       <header className="edit__header">
         <h2 className="card__title">Edit message</h2>
         {flagged.length > 0 && (

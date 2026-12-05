@@ -105,3 +105,26 @@
   color: var(--rose-dark);
   font-size: 12px;
 }
+
+.settings__keys {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 8px 24px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.settings__keys div {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.settings__keys dt {
+  flex: 0 0 108px;
+  font-weight: 600;
+}
+
+.settings__keys dd {
+  margin: 0;
+}

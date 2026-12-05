@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useState, type KeyboardEvent } from "react";
 import { Sidebar } from "../app/Sidebar";
 import { Notices } from "../components/Notices";
 import { Segmented } from "../components/Segmented";
 import { StatusDot } from "../components/StatusDot";
 import { isActive, plural, relativeTime, repoNote } from "../lib/format";
 import { groupByOwner } from "../lib/groups";
+import { moveFocus } from "../lib/keys";
 import type { Repo, RepoStatus } from "../model";
 import { useRepos } from "../state/repos";
 import { useRouter } from "../state/router";
@@ -33,6 +34,17 @@ const LEGEND: { status: RepoStatus; label: string }[] = [
 
 const ROW_SIZE = 4;
 
+/** What an empty filter means, when no search narrows it further. */
+const EMPTY_FILTER = {
+  needsAttention: {
+    title: "Everything is tidy",
+    note: "No repo has uncommitted or unpushed work.",
+  },
+  failed: { title: "Nothing has failed", note: "Release status arrives in v1.1." },
+};
+
+const NO_MATCH = { title: "Nothing down this tunnel", note: "No repo matches that search." };
+
 const matches = (repo: Repo, filter: Filter) => filter === "all" || repo.status === filter;
 
 function chunk<T>(list: T[], size: number): T[][] {
@@ -48,7 +60,7 @@ interface ViewProps {
 
 function MapView({ list, onOpen }: ViewProps) {
   return (
-    <div className="burrow-groups">
+    <div className="burrow-groups" onKeyDown={moveFocus(".chamber")}>
       {groupByOwner(list).map(({ key, title, host, members }) => (
         <section key={key} className="card burrow-group">
           <header className="burrow-group__header">
@@ -100,7 +112,7 @@ function ListView({ list, onOpen }: ViewProps) {
             <th>Last commit</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody onKeyDown={moveFocus(".repo-table__name")}>
           {list.map((repo) => (
             <tr key={repo.id} onClick={() => onOpen(repo)}>
               <td>
@@ -123,14 +135,22 @@ function ListView({ list, onOpen }: ViewProps) {
   );
 }
 
-function EmptyMap({ filtered, onReset }: { filtered: boolean; onReset: () => void }) {
+interface EmptyProps {
+  filtered: boolean;
+  filter: Filter;
+  query: string;
+  onReset: () => void;
+}
+
+function EmptyMap({ filtered, filter, query, onReset }: EmptyProps) {
   const { roots, scans, pickAndWatch, scan } = useRepos();
 
   if (filtered) {
+    const { title, note } = query || filter === "all" ? NO_MATCH : EMPTY_FILTER[filter];
     return (
       <div className="card empty-state">
-        <h2 className="card__title">Nothing down this tunnel</h2>
-        <p className="muted">No repo matches that search and filter.</p>
+        <h2 className="card__title">{title}</h2>
+        <p className="muted">{note}</p>
         <button className="btn" onClick={onReset}>
           Show all repos
         </button>
@@ -183,6 +203,13 @@ export function BurrowMap() {
     setQuery("");
     setFilter("all");
   };
+  const searchKeys = (event: KeyboardEvent) => {
+    if (event.key === "Enter" && visible[0]) open(visible[0]);
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      document.querySelector<HTMLElement>(".chamber, .repo-table__name")?.focus();
+    }
+  };
 
   return (
     <>
@@ -212,12 +239,14 @@ export function BurrowMap() {
           </div>
           <div className="burrow__tools">
             <input
+              id="repo-search"
               type="search"
               className="input burrow__search"
               aria-label="Search repos"
               placeholder="Search repos"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={searchKeys}
             />
             <Segmented label="View" options={VIEWS} value={view} onChange={setView} />
           </div>
@@ -240,7 +269,7 @@ export function BurrowMap() {
 
         <div className="burrow__content">
           {visible.length === 0 ? (
-            <EmptyMap filtered={repos.length > 0} onReset={reset} />
+            <EmptyMap filtered={repos.length > 0} filter={filter} query={needle} onReset={reset} />
           ) : view === "map" ? (
             <MapView list={visible} onOpen={open} />
           ) : (

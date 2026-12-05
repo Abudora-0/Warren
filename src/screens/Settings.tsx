@@ -1,3 +1,4 @@
+import { SHORTCUTS } from "../app/shortcuts";
 import { Sidebar } from "../app/Sidebar";
 import { Notices } from "../components/Notices";
 import { BRANCH_OPTIONS, Segmented } from "../components/Segmented";
@@ -67,11 +68,15 @@ function GitCard() {
       <div className="field">
         <span className="field__label">Git executable</span>
         <div className="settings__git">
-          <span className="settings__path mono selectable">{git?.path ?? "not found"}</span>
-          {git?.problem ? (
+          <span className="settings__path mono selectable">
+            {git ? (git.path ?? "not found") : "Looking for git"}
+          </span>
+          {!git ? (
+            <span className="pill pill--quiet">checking</span>
+          ) : git.problem ? (
             <span className="pill pill--danger">not usable</span>
           ) : (
-            <span className="pill pill--ok">v{git?.version}</span>
+            <span className="pill pill--ok">v{git.version}</span>
           )}
         </div>
         {git?.problem && <p className="settings__problem">{git.problem}</p>}
@@ -110,8 +115,24 @@ function GitCard() {
   );
 }
 
+function ShortcutsCard() {
+  return (
+    <section className="card settings__card">
+      <h2 className="card__title">Keyboard</h2>
+      <dl className="settings__keys">
+        {SHORTCUTS.map(({ keys, does }) => (
+          <div key={keys}>
+            <dt className="mono">{keys}</dt>
+            <dd>{does}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
 export function Settings() {
-  const { settings, update } = useSettings();
+  const { settings, error, update } = useSettings();
 
   return (
     <>
@@ -119,6 +140,11 @@ export function Settings() {
       <div className="settings">
         <h1 className="page-title">Settings</h1>
         <Notices />
+        {error && (
+          <div className="notice notice--error" role="alert">
+            <span className="selectable">{error}</span>
+          </div>
+        )}
         <WatchedFolders />
 
         <div className="settings__columns">
@@ -132,9 +158,9 @@ export function Settings() {
             />
             <SwitchRow
               title="Start with Windows"
-              note="Arrives with the tray option."
+              note="Opens quietly in the tray. Closing the window keeps it there."
               checked={settings.startWithWindows}
-              disabled
+              onChange={(startWithWindows) => void update({ startWithWindows })}
             />
             <SwitchRow
               title="Warn before rewriting history"
@@ -145,6 +171,8 @@ export function Settings() {
           </section>
           <GitCard />
         </div>
+
+        <ShortcutsCard />
 
         <footer className="settings__footer muted">
           <span className="pill pill--quiet">GitHub accounts: coming in v1.1</span>

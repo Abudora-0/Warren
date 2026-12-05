@@ -44,7 +44,15 @@ export function CommitBox({ changes }: { changes: Changes }) {
   if (needsIdentity) return <RepoIdentity />;
 
   return (
-    <form className="commit-box" onSubmit={submit}>
+    <form
+      className="commit-box"
+      onSubmit={submit}
+      onKeyDown={(event) => {
+        if (event.key !== "Enter" || !event.ctrlKey) return;
+        event.preventDefault();
+        event.currentTarget.requestSubmit();
+      }}
+    >
       <input
         className="input"
         aria-label="Commit message"

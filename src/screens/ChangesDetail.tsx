@@ -56,6 +56,7 @@ export function ChangesDetail({ repoId, path }: { repoId: string; path?: string 
   const go = useRouter((s) => s.go);
   const repo = useRepos((s) => s.repos.find((item) => item.id === repoId));
   const changes = useDetail((s) => s.changes);
+  const unread = useDetail((s) => s.changesError !== null);
 
   if (!repo) return <RepoGone />;
 
@@ -70,7 +71,11 @@ export function ChangesDetail({ repoId, path }: { repoId: string; path?: string 
           <div>
             <h1 className="detail__title">Uncommitted changes</h1>
             <p className="muted detail__meta">
-              {changes ? plural(files.length, "file") : "Looking for changes"}
+              {changes
+                ? plural(files.length, "file")
+                : unread
+                  ? "The changes could not be read."
+                  : "Looking for changes"}
             </p>
           </div>
           <div className="detail__actions">

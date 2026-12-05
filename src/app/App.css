@@ -13,3 +13,13 @@
 .app__loading {
   margin: auto;
 }
+
+.crash {
+  flex: 1;
+  padding: 28px;
+  overflow: auto;
+}
+
+.crash .mono {
+  overflow-wrap: anywhere;
+}

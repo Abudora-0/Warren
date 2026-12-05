@@ -47,6 +47,7 @@ function Header({ repo }: { repo: Repo }) {
 function ChangesCard({ repo }: { repo: Repo }) {
   const go = useRouter((s) => s.go);
   const changes = useDetail((s) => s.changes);
+  const unread = useDetail((s) => s.changesError !== null);
 
   return (
     <section className="card card--raised repo__changes">
@@ -56,7 +57,7 @@ function ChangesCard({ repo }: { repo: Repo }) {
       </header>
       {!changes ? (
         <p className="muted" role="status">
-          Looking for changes
+          {unread ? "The changes could not be read." : "Looking for changes"}
         </p>
       ) : changes.files.length === 0 ? (
         <p className="muted">Nothing to commit. Everything is saved in git.</p>

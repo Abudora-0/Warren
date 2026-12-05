@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { ErrorBoundary } from "../components/ErrorBoundary";
 import { BurrowMap } from "../screens/BurrowMap";
 import { ChangesDetail } from "../screens/ChangesDetail";
 import { CommitDetail } from "../screens/CommitDetail";
@@ -11,6 +12,7 @@ import { Settings } from "../screens/Settings";
 import { useDetail } from "../state/detail";
 import { useRepos } from "../state/repos";
 import { useRouter, type Route } from "../state/router";
+import { useShortcuts } from "./shortcuts";
 import { TitleBar } from "./TitleBar";
 import "./App.css";
 
@@ -29,7 +31,7 @@ function Screen({ route }: { route: Route }) {
     case "repo":
       return <RepoDetail key={route.repoId} repoId={route.repoId} />;
     case "commit":
-      return <CommitDetail key={route.sha} repoId={route.repoId} sha={route.sha} />;
+      return <CommitDetail repoId={route.repoId} sha={route.sha} />;
     case "changes":
       return <ChangesDetail key={route.repoId} repoId={route.repoId} path={route.path} />;
     case "initChoose":
@@ -50,6 +52,7 @@ export function App() {
   const open = useDetail((s) => s.open);
   // Moving between the screens of one repo keeps it loaded and watched.
   const openId = ("repoId" in route && route.repoId) || null;
+  useShortcuts();
 
   useEffect(() => {
     void boot();
@@ -63,7 +66,9 @@ export function App() {
     <div className="app">
       <TitleBar />
       <main className="app__screen">
-        <Screen route={route} />
+        <ErrorBoundary key={route.screen}>
+          <Screen route={route} />
+        </ErrorBoundary>
       </main>
     </div>
   );

@@ -68,6 +68,7 @@ function ChooseFolders({ version }: { version: string }) {
   );
   const [skipped, setSkipped] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [looking, setLooking] = useState(true);
   const chosen = folders.filter(({ path }) => !skipped.includes(path));
 
   const offer = (paths: string[], note: string) =>
@@ -82,7 +83,8 @@ function ChooseFolders({ version }: { version: string }) {
     api
       .suggestRoots()
       .then((paths) => offer(paths, "Suggested"))
-      .catch((e) => setError(errorMessage(e)));
+      .catch((e) => setError(errorMessage(e)))
+      .finally(() => setLooking(false));
   }, []);
 
   const toggle = (path: string) =>
@@ -119,7 +121,11 @@ function ChooseFolders({ version }: { version: string }) {
           Where do you keep your projects?
         </div>
         {folders.length === 0 && (
-          <p className="muted">No usual project folders found. Add the one you use.</p>
+          <p className="muted" role="status">
+            {looking
+              ? "Looking for project folders"
+              : "No usual project folders found. Add the one you use."}
+          </p>
         )}
         {folders.map(({ path, note }) => (
           <label key={path} className="first-run__folder">

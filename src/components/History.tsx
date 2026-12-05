@@ -6,12 +6,12 @@ import { Timeline } from "./Timeline";
 
 export function History({ repo, selectedId }: { repo: Repo; selectedId?: string }) {
   const go = useRouter((s) => s.go);
-  const { commits, changes, hasMore, loadMore } = useDetail();
+  const { commits, changes, hasMore, historyError, loadMore } = useDetail();
 
   if (!commits) {
     return (
       <p className="muted" role="status">
-        Reading history
+        {historyError ? "The history could not be read." : "Reading history"}
       </p>
     );
   }

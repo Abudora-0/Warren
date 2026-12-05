@@ -1,22 +1,11 @@
-import { useInit } from "../state/init";
+import { digIn } from "../state/init";
 import { useRepos } from "../state/repos";
 import { useRouter, type Route } from "../state/router";
-import { useSettings } from "../state/settings";
 import "./Sidebar.css";
 
 export function DigInButton({ label = "Dig in: new repo from folder", className = "btn--block" }) {
-  const go = useRouter((s) => s.go);
-  const reset = useInit((s) => s.reset);
-  const branch = useSettings((s) => s.settings.defaultBranch);
-
   return (
-    <button
-      className={`btn btn--cta ${className}`}
-      onClick={() => {
-        reset(branch);
-        go({ screen: "initChoose" });
-      }}
-    >
+    <button className={`btn btn--cta ${className}`} onClick={digIn}>
       {label}
     </button>
   );

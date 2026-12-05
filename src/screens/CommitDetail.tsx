@@ -8,8 +8,10 @@ import { RepoGone } from "../components/RepoGone";
 import { fileLabel } from "../lib/changes";
 import { plural, relativeTime } from "../lib/format";
 import { api, errorMessage } from "../lib/ipc";
-import type { Commit, CommitDetails, CommitFile } from "../model";
+import { moveFocus } from "../lib/keys";
+import type { Commit, CommitDetails, CommitFile, Repo } from "../model";
 import { useRepos } from "../state/repos";
+import { useRouter } from "../state/router";
 import "./Detail.css";
 
 function Header({ commit, onEdit }: { commit: Commit; onEdit?: () => void }) {
@@ -50,7 +52,7 @@ function Files({ repoId, sha, files }: { repoId: string; sha: string; files: Com
     <section className="files">
       <div className="files__side">
         <h2 className="section-label">{plural(files.length, "file")}</h2>
-        <ul className="changed__list">
+        <ul className="changed__list" onKeyDown={moveFocus(".changed__file")}>
           {files.map((item) => (
             <li key={item.path}>
               <button
@@ -80,53 +82,76 @@ function Files({ repoId, sha, files }: { repoId: string; sha: string; files: Com
   );
 }
 
-export function CommitDetail({ repoId, sha }: { repoId: string; sha: string }) {
-  const repo = useRepos((s) => s.repos.find((item) => item.id === repoId));
+/** The right hand side, started afresh for every commit. */
+function CommitPane({ repo, sha }: { repo: Repo; sha: string }) {
+  const go = useRouter((s) => s.go);
   const [details, setDetails] = useState<CommitDetails | null>(null);
   const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
   const [editing, setEditing] = useState(false);
 
   // `ahead` changes after a push, which changes the pushed state.
   useEffect(() => {
     let current = true;
-    api.getCommit(repoId, sha).then(
-      (result) => current && setDetails(result),
+    api.getCommit(repo.id, sha).then(
+      (result) => {
+        if (!current) return;
+        setDetails(result);
+        setError("");
+      },
       (reason) => current && setError(errorMessage(reason)),
     );
     return () => {
       current = false;
     };
-  }, [repoId, sha, repo?.ahead]);
+  }, [repo.id, sha, repo.ahead, attempt]);
+
+  return (
+    <div className="detail">
+      <DetailNotices />
+      {error ? (
+        <div className="card empty-state" role="alert">
+          <h2 className="card__title">This commit could not be read</h2>
+          <p className="muted selectable">{error}</p>
+          <div className="empty-state__actions">
+            <button className="btn btn--primary" onClick={() => setAttempt(attempt + 1)}>
+              Try again
+            </button>
+            <button className="btn" onClick={() => go({ screen: "repo", repoId: repo.id })}>
+              Back to the repo
+            </button>
+          </div>
+        </div>
+      ) : !details ? (
+        <p className="muted" role="status">
+          Reading the commit
+        </p>
+      ) : (
+        <>
+          <Header commit={details.commit} onEdit={editing ? undefined : () => setEditing(true)} />
+          {editing ? (
+            <EditMessage repo={repo} sha={sha} onClose={() => setEditing(false)} />
+          ) : (
+            details.commit.body && (
+              <div className="detail__body selectable">{details.commit.body}</div>
+            )
+          )}
+          <Files repoId={repo.id} sha={sha} files={details.files} />
+        </>
+      )}
+    </div>
+  );
+}
+
+export function CommitDetail({ repoId, sha }: { repoId: string; sha: string }) {
+  const repo = useRepos((s) => s.repos.find((item) => item.id === repoId));
 
   if (!repo) return <RepoGone />;
 
   return (
     <>
       <HistoryAside repo={repo} selectedId={sha} />
-      <div className="detail">
-        <DetailNotices />
-        {error ? (
-          <div className="notice notice--error" role="alert">
-            <span className="selectable">{error}</span>
-          </div>
-        ) : !details ? (
-          <p className="muted" role="status">
-            Reading the commit
-          </p>
-        ) : (
-          <>
-            <Header commit={details.commit} onEdit={editing ? undefined : () => setEditing(true)} />
-            {editing ? (
-              <EditMessage repo={repo} sha={sha} onClose={() => setEditing(false)} />
-            ) : (
-              details.commit.body && (
-                <div className="detail__body selectable">{details.commit.body}</div>
-              )
-            )}
-            <Files repoId={repoId} sha={sha} files={details.files} />
-          </>
-        )}
-      </div>
+      <CommitPane key={sha} repo={repo} sha={sha} />
     </>
   );
 }

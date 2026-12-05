@@ -1,5 +1,6 @@
 import { fileLabel, pathsFor, statusOf, tickOf, tickOfAll } from "../lib/changes";
 import { plural } from "../lib/format";
+import { moveFocus } from "../lib/keys";
 import type { ChangedFile } from "../model";
 import { useDetail } from "../state/detail";
 import { Checkbox } from "./Checkbox";
@@ -33,7 +34,7 @@ export function ChangedFiles({ files, selected, onSelect }: Props) {
         />
         <span className="muted">{all === "all" ? "Unstage all" : "Stage all"}</span>
       </label>
-      <ul className="changed__list">
+      <ul className="changed__list" onKeyDown={moveFocus(".changed__file")}>
         {files.slice(0, SHOWN).map((file) => (
           <li key={file.path}>
             <Checkbox

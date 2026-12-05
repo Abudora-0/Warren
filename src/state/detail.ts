@@ -19,7 +19,11 @@ interface DetailState {
   /** Bumped whenever the working tree is read again, so open diffs reload. */
   revision: number;
   busy: boolean;
+  /** A change that failed. */
   error: string | null;
+  /** Why the working tree or the history could not be read. */
+  changesError: string | null;
+  historyError: string | null;
   needsIdentity: boolean;
   /** Unsent commit messages, kept per repo. */
   drafts: Record<string, Draft>;
@@ -32,6 +36,8 @@ interface DetailState {
   open: (repoId: string | null) => Promise<void>;
   repoChanged: (repo: Repo) => void;
   loadMore: () => Promise<void>;
+  /** Reads the open repo again. */
+  reload: () => Promise<void>;
   setStaged: (paths: string[], staged: boolean) => Promise<void>;
   setDraft: (draft: Draft) => void;
   commit: () => Promise<void>;
@@ -50,6 +56,8 @@ const EMPTY = {
   hasMore: false,
   busy: false,
   error: null,
+  changesError: null,
+  historyError: null,
   needsIdentity: false,
   undo: null,
   hookAdjusted: false,
@@ -72,9 +80,11 @@ export const useDetail = create<DetailState>((set, get) => {
     const ticket = ++changesTicket;
     try {
       const changes = await api.getChanges(id);
-      if (ticket === changesTicket) set((s) => ({ changes, revision: s.revision + 1 }));
+      if (ticket === changesTicket) {
+        set((s) => ({ changes, changesError: null, revision: s.revision + 1 }));
+      }
     } catch (error) {
-      if (ticket === changesTicket) fail(id, error);
+      if (ticket === changesTicket) set({ changesError: errorMessage(error) });
     }
   };
 
@@ -83,9 +93,9 @@ export const useDetail = create<DetailState>((set, get) => {
     try {
       const limit = Math.max(PAGE, get().commits?.length ?? 0);
       const [history, undo] = await Promise.all([api.getHistory(id, 0, limit), api.getUndo(id)]);
-      if (ticket === historyTicket) set({ ...history, undo });
+      if (ticket === historyTicket) set({ ...history, undo, historyError: null });
     } catch (error) {
-      if (ticket === historyTicket) fail(id, error);
+      if (ticket === historyTicket) set({ historyError: errorMessage(error) });
     }
   };
 
@@ -162,6 +172,13 @@ export const useDetail = create<DetailState>((set, get) => {
       } catch (error) {
         if (ticket === historyTicket) fail(repoId, error);
       }
+    },
+
+    reload: async () => {
+      const id = get().repoId;
+      if (!id) return;
+      set({ error: null, changesError: null, historyError: null });
+      await Promise.all([loadChanges(id), loadHistory(id)]);
     },
 
     setStaged: (paths, staged) =>

@@ -1,3 +1,5 @@
+import { useEffect, useRef } from "react";
+
 interface Props {
   value: string;
   /** Line numbers to mark, counted from zero. */
@@ -8,6 +10,14 @@ interface Props {
 
 /** A textarea cannot style single lines, so a copy of the text behind it carries the marks. */
 export function MessageEditor({ value, flagged, disabled, onChange }: Props) {
+  const input = useRef<HTMLTextAreaElement>(null);
+
+  // Start at the end of the subject, not before its first letter.
+  useEffect(() => {
+    const end = input.current!.value.split("\n", 1)[0].length;
+    input.current!.setSelectionRange(end, end);
+  }, []);
+
   return (
     <div className="editor">
       <div className="editor__marks mono" aria-hidden="true">
@@ -18,6 +28,7 @@ export function MessageEditor({ value, flagged, disabled, onChange }: Props) {
         ))}
       </div>
       <textarea
+        ref={input}
         className="editor__input mono"
         aria-label="Commit message"
         spellCheck={false}

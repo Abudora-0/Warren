@@ -19,13 +19,21 @@ function UndoNotice({ backup, dismissKey }: { backup: Backup; dismissKey: string
 
   if (asking) {
     return (
-      <div className="notice" role="alert">
+      <div
+        className="notice"
+        role="alert"
+        onKeyDown={(event) => {
+          if (event.key !== "Escape") return;
+          event.preventDefault();
+          setAsking(false);
+        }}
+      >
         <span>
           Put {backup.branch} back to {backup.before}? Your files and staged changes stay as they
           are.
           {backup.pushed && " The new commits have been pushed, so the remote will still have them."}
         </span>
-        <button className="link-btn" onClick={() => setAsking(false)} disabled={busy}>
+        <button className="link-btn" onClick={() => setAsking(false)} disabled={busy} autoFocus>
           Keep it
         </button>
         <button className="link-btn link-btn--danger" onClick={() => void undo()} disabled={busy}>
@@ -54,7 +62,8 @@ function UndoNotice({ backup, dismissKey }: { backup: Backup; dismissKey: string
 
 /** Problems with the open repo, and the way back from a rewrite. */
 export function DetailNotices() {
-  const { repoId, error, changes, undo, dismissedUndos, dismiss } = useDetail();
+  const { repoId, error, changes, undo, dismissedUndos, dismiss, reload } = useDetail();
+  const unread = useDetail((s) => s.historyError ?? s.changesError);
   const key = `${repoId}/${undo?.id}`;
 
   return (
@@ -64,6 +73,14 @@ export function DetailNotices() {
           <span className="notice__long selectable">{error}</span>
           <button className="link-btn" onClick={dismiss}>
             Dismiss
+          </button>
+        </div>
+      )}
+      {unread && (
+        <div className="notice notice--error" role="alert">
+          <span className="notice__long selectable">{unread}</span>
+          <button className="link-btn" onClick={() => void reload()}>
+            Try again
           </button>
         </div>
       )}

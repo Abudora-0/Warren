@@ -11,6 +11,7 @@ import type {
 } from "../model";
 import { useRepos } from "./repos";
 import { useRouter } from "./router";
+import { useSettings } from "./settings";
 
 export const TEMPLATES: readonly Template[] = ["Node", "Python", "Rust", "Java", "None"];
 
@@ -164,3 +165,9 @@ export const useInit = create<InitState>((set, get) => {
       }),
   };
 });
+
+/** Starts turning another folder into a repo, from a clean slate. */
+export function digIn() {
+  useInit.getState().reset(useSettings.getState().settings.defaultBranch);
+  useRouter.getState().go({ screen: "initChoose" });
+}

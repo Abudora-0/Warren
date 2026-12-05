@@ -23,6 +23,7 @@ export function DiffPanel({ repoId, spec, revision = 0 }: Props) {
   const [fullKey, setFullKey] = useState("");
   const full = fullKey === key;
   const [loaded, setLoaded] = useState<Loaded>({ key: "" });
+  const [attempt, setAttempt] = useState(0);
 
   // `key` stands for the repo and spec.
   useEffect(() => {
@@ -34,7 +35,7 @@ export function DiffPanel({ repoId, spec, revision = 0 }: Props) {
     return () => {
       current = false;
     };
-  }, [key, full, revision]);
+  }, [key, full, revision, attempt]);
 
   // While the same file reloads, the old text stays to avoid a flash.
   const { diff, error }: Partial<Loaded> = loaded.key === key ? loaded : {};
@@ -45,7 +46,16 @@ export function DiffPanel({ repoId, spec, revision = 0 }: Props) {
   );
 
   const message = () => {
-    if (error) return error;
+    if (error) {
+      return (
+        <>
+          {error}{" "}
+          <button className="link-btn" onClick={() => setAttempt(attempt + 1)}>
+            Try again
+          </button>
+        </>
+      );
+    }
     if (!diff) return "Reading the diff";
     if (diff.binary) return "Binary file";
     if (diff.tooLarge) return <>This file is very large. {showAll}</>;
