@@ -9,3 +9,7 @@
   flex: 1;
   min-height: 0;
 }
+
+.app__loading {
+  margin: auto;
+}

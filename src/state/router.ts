@@ -1,6 +1,7 @@
 import { create } from "zustand";
 
 export type Route =
+  | { screen: "loading" }
   | { screen: "firstRun" }
   | { screen: "map" }
   | { screen: "repo"; repoId: string }
@@ -17,7 +18,7 @@ interface RouterState {
 }
 
 export const useRouter = create<RouterState>((set) => ({
-  route: { screen: "firstRun" },
-  lastRepoId: "ledger-app",
+  route: { screen: "loading" },
+  lastRepoId: "",
   go: (route) => set("repoId" in route ? { route, lastRepoId: route.repoId } : { route }),
 }));

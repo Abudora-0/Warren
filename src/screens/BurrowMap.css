@@ -74,8 +74,8 @@
   content: "";
   position: absolute;
   top: 33px;
-  right: 48px;
-  left: 48px;
+  right: 56px;
+  left: 56px;
   height: 6px;
   border-radius: 3px;
   background: var(--ink);
@@ -83,7 +83,7 @@
 
 .tunnel li {
   position: relative;
-  flex: 0 1 96px;
+  flex: 0 1 112px;
   min-width: 0;
 }
 
@@ -92,7 +92,7 @@
   flex-direction: column;
   align-items: center;
   width: 100%;
-  padding: 0 0 4px;
+  padding: 0 4px 4px;
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -200,4 +200,9 @@
 
 .legend__hint {
   margin-left: auto;
+}
+
+.burrow-group__host {
+  margin-left: 8px;
+  font-weight: 400;
 }

@@ -1,74 +1,11 @@
-// Static data for the scaffold phase. Delete once the git layer is wired up.
+// Sample data for the screens that are not wired to git yet: commits and init.
 import { nowSeconds } from "../lib/format";
-import type { Commit, FileChange, Hunk, Repo, RepoStatus } from "../model";
+import type { Commit, FileChange, Hunk } from "../model";
 
 const now = nowSeconds();
 const hours = (n: number) => now - n * 3600;
 const days = (n: number) => now - n * 86400;
 const date = (month: number, day: number) => Date.UTC(2026, month - 1, day, 12) / 1000;
-
-export const SELF_OWNER = "your-handle";
-
-interface Seed {
-  name: string;
-  root: string;
-  owner: string | null;
-  dirty?: number;
-  ahead?: number;
-  status?: RepoStatus;
-  lastCommitAt?: number;
-}
-
-function repo(seed: Seed): Repo {
-  const { name, root, owner, dirty = 0, ahead = 0 } = seed;
-  const status =
-    seed.status ?? (dirty || ahead ? "needsAttention" : owner ? "inSync" : "localOnly");
-
-  return {
-    id: name,
-    name,
-    path: `${root}\\${name}`,
-    branch: "main",
-    headSha: "a41f9c2",
-    detached: false,
-    dirty: { staged: 0, unstaged: dirty, untracked: 0, conflicted: 0 },
-    ahead: owner ? ahead : null,
-    behind: owner ? 0 : null,
-    remote: owner
-      ? {
-          name: "origin",
-          url: `https://github.com/${owner}/${name}.git`,
-          host: "github.com",
-          owner,
-          repo: name,
-        }
-      : null,
-    status,
-    lastCommitAt: seed.lastCommitAt ?? days(9),
-    scannedAt: now,
-  };
-}
-
-const PROJECTS = "D:\\Projects";
-const UNI = "D:\\University";
-const SOURCE = "C:\\Users\\you\\source";
-
-export const repos: Repo[] = [
-  repo({ name: "ledger-app", root: PROJECTS, owner: SELF_OWNER, dirty: 3, lastCommitAt: hours(2) }),
-  repo({ name: "portfolio", root: PROJECTS, owner: SELF_OWNER }),
-  repo({ name: "thesis", root: UNI, owner: SELF_OWNER, ahead: 2, lastCommitAt: hours(5) }),
-  repo({ name: "chatbot-demo", root: PROJECTS, owner: SELF_OWNER, status: "failed" }),
-  repo({ name: "dotfiles", root: SOURCE, owner: SELF_OWNER }),
-  repo({ name: "recipe-api", root: PROJECTS, owner: SELF_OWNER }),
-  repo({ name: "game-jam", root: PROJECTS, owner: SELF_OWNER }),
-  repo({ name: "notes-cli", root: PROJECTS, owner: SELF_OWNER, dirty: 1 }),
-  repo({ name: "forum-module", root: UNI, owner: "study-group", lastCommitAt: hours(8) }),
-  repo({ name: "ui-kit", root: UNI, owner: "study-group", dirty: 5 }),
-  repo({ name: "docs-site", root: UNI, owner: "study-group" }),
-  repo({ name: "api-gateway", root: PROJECTS, owner: "study-group" }),
-  repo({ name: "scratchpad", root: PROJECTS, owner: null }),
-  repo({ name: "experiments", root: PROJECTS, owner: null }),
-];
 
 function commit(
   short: string,
@@ -155,8 +92,6 @@ export const diffs: Record<string, Hunk[]> = {
   ],
 };
 
-export const suggestedRoots = [PROJECTS, UNI, SOURCE];
-
 export const folderChecks = [
   { title: "Not a git repo yet", note: "Safe to initialise.", warn: false },
   { title: "Not inside another repo", note: "No parent .git folder found.", warn: false },
@@ -170,6 +105,6 @@ export const folderChecks = [
 
 export const initTarget = {
   name: "recipe-api",
-  path: `${PROJECTS}\\recipe-api`,
+  path: "D:\\Projects\\recipe-api",
   firstCommit: "e19a4c7",
 };

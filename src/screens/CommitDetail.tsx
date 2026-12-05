@@ -5,7 +5,7 @@ import { Timeline } from "../components/Timeline";
 import { TrailerEditor } from "../components/TrailerEditor";
 import { plural, relativeTime } from "../lib/format";
 import { commitItems } from "../lib/timeline";
-import { commitFiles, commits, diffs, repos } from "../mock/data";
+import { commitFiles, commits, diffs } from "../mock/data";
 import { isTrailer, stripTrailers } from "../mock/trailers";
 import type { Commit } from "../model";
 import { useRouter } from "../state/router";
@@ -50,7 +50,6 @@ function MessagePanel({ commit }: { commit: Commit }) {
 
 export function CommitDetail({ repoId, sha }: { repoId: string; sha: string }) {
   const go = useRouter((s) => s.go);
-  const repo = repos.find((item) => item.id === repoId) ?? repos[0];
   const commit = commits.find((item) => item.sha === sha) ?? commits[0];
   const [editing, setEditing] = useState(() => commit.body.split("\n").some(isTrailer));
   const [copied, setCopied] = useState(false);
@@ -66,9 +65,9 @@ export function CommitDetail({ repoId, sha }: { repoId: string; sha: string }) {
       <aside className="commit-history">
         <h2 className="section-label">History</h2>
         <Timeline
-          items={commitItems(commits, repo.headSha)}
+          items={commitItems(commits, commits[0].short)}
           selectedId={commit.sha}
-          onSelect={(item) => go({ screen: "commit", repoId: repo.id, sha: item.id })}
+          onSelect={(item) => go({ screen: "commit", repoId, sha: item.id })}
         />
       </aside>
       <div className="commit">

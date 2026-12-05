@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { BurrowMap } from "../screens/BurrowMap";
 import { CommitDetail } from "../screens/CommitDetail";
 import { FirstRun } from "../screens/FirstRun";
@@ -6,12 +7,19 @@ import { InitDetails } from "../screens/init/InitDetails";
 import { InitDone } from "../screens/init/InitDone";
 import { RepoDetail } from "../screens/RepoDetail";
 import { Settings } from "../screens/Settings";
+import { useRepos } from "../state/repos";
 import { useRouter, type Route } from "../state/router";
 import { TitleBar } from "./TitleBar";
 import "./App.css";
 
 function Screen({ route }: { route: Route }) {
   switch (route.screen) {
+    case "loading":
+      return (
+        <p className="app__loading muted" role="status">
+          Waking up the burrow
+        </p>
+      );
     case "firstRun":
       return <FirstRun />;
     case "map":
@@ -33,6 +41,11 @@ function Screen({ route }: { route: Route }) {
 
 export function App() {
   const route = useRouter((s) => s.route);
+  const boot = useRepos((s) => s.boot);
+
+  useEffect(() => {
+    void boot();
+  }, [boot]);
 
   return (
     <div className="app">

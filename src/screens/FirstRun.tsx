@@ -1,5 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { api, errorMessage, pickFolder, pickGitExecutable } from "../lib/ipc";
 import { plural } from "../lib/format";
+import type { GitInfo } from "../model";
+import { useRepos } from "../state/repos";
 import { useRouter } from "../state/router";
 import { useSettings } from "../state/settings";
 import "./FirstRun.css";
@@ -25,57 +28,139 @@ function Burrow() {
   );
 }
 
-export function FirstRun() {
+function GitMissing({ git }: { git: GitInfo }) {
+  const checkGit = useRepos((s) => s.checkGit);
+  const update = useSettings((s) => s.update);
+
+  const browse = async () => {
+    const gitPath = await pickGitExecutable();
+    if (!gitPath) return;
+    await update({ gitPath });
+    await checkGit();
+  };
+
+  return (
+    <div className="first-run__copy">
+      <span className="pill pill--danger first-run__pill">git is not ready</span>
+      <h1>Warren needs git first.</h1>
+      <p className="first-run__lead muted selectable">{git.problem}</p>
+      {git.path && <p className="mono muted selectable">{git.path}</p>}
+      <div className="first-run__actions">
+        <button className="btn btn--primary btn--lg" onClick={() => void api.openGitDownload()}>
+          Get git for Windows
+        </button>
+        <button className="btn btn--lg" onClick={() => void browse()}>
+          Browse for git.exe
+        </button>
+        <button className="btn btn--lg" onClick={() => void checkGit()}>
+          Check again
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function ChooseFolders({ version }: { version: string }) {
   const go = useRouter((s) => s.go);
-  const roots = useSettings((s) => s.roots);
+  const { roots, addRoot, scan } = useRepos();
+  const [folders, setFolders] = useState<{ path: string; note: string }[]>(() =>
+    roots.map((path) => ({ path, note: "Watched" })),
+  );
   const [skipped, setSkipped] = useState<string[]>([]);
-  const chosen = roots.length - skipped.filter((path) => roots.includes(path)).length;
+  const [error, setError] = useState<string | null>(null);
+  const chosen = folders.filter(({ path }) => !skipped.includes(path));
+
+  const offer = (paths: string[], note: string) =>
+    setFolders((list) => [
+      ...list,
+      ...paths
+        .filter((path) => !list.some((item) => item.path.toLowerCase() === path.toLowerCase()))
+        .map((path) => ({ path, note })),
+    ]);
+
+  useEffect(() => {
+    api
+      .suggestRoots()
+      .then((paths) => offer(paths, "Suggested"))
+      .catch((e) => setError(errorMessage(e)));
+  }, []);
 
   const toggle = (path: string) =>
     setSkipped((list) =>
       list.includes(path) ? list.filter((item) => item !== path) : [...list, path],
     );
 
+  const add = async () => {
+    const path = await pickFolder();
+    if (path) offer([path], "Added by you");
+  };
+
+  const start = async () => {
+    try {
+      for (const { path } of chosen) await addRoot(path);
+      go({ screen: "map" });
+      void scan();
+    } catch (e) {
+      setError(errorMessage(e));
+    }
+  };
+
+  return (
+    <div className="first-run__copy">
+      <span className="pill pill--ok first-run__pill">git {version} found on this PC</span>
+      <h1>Let's find your repos.</h1>
+      <p className="first-run__lead muted">
+        Warren looks inside the folders you choose, finds every git repo, and keeps them in one
+        place. Everything stays on this PC.
+      </p>
+      <fieldset className="card card--raised first-run__folders">
+        <legend className="visually-hidden">Folders to scan</legend>
+        <div className="first-run__question" aria-hidden="true">
+          Where do you keep your projects?
+        </div>
+        {folders.length === 0 && (
+          <p className="muted">No usual project folders found. Add the one you use.</p>
+        )}
+        {folders.map(({ path, note }) => (
+          <label key={path} className="first-run__folder">
+            <input
+              type="checkbox"
+              className="check"
+              checked={!skipped.includes(path)}
+              onChange={() => toggle(path)}
+            />
+            <span className="mono">{path}</span>
+            <span className="first-run__note muted">{note}</span>
+          </label>
+        ))}
+      </fieldset>
+      {error && (
+        <p className="notice notice--error" role="alert">
+          <span>{error}</span>
+        </p>
+      )}
+      <div className="first-run__actions">
+        <button
+          className="btn btn--primary btn--lg"
+          disabled={chosen.length === 0}
+          onClick={() => void start()}
+        >
+          Scan {plural(chosen.length, "folder")}
+        </button>
+        <button className="btn btn--lg" onClick={() => void add()}>
+          Add another folder
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function FirstRun() {
+  const git = useRepos((s) => s.git);
+
   return (
     <div className="first-run">
-      <div className="first-run__copy">
-        <span className="pill pill--ok first-run__pill">git found on this PC</span>
-        <h1>Let's find your repos.</h1>
-        <p className="first-run__lead muted">
-          Warren looks inside the folders you choose, finds every git repo, and keeps them in one
-          place. Everything stays on this PC.
-        </p>
-        <fieldset className="card card--raised first-run__folders">
-          <legend className="visually-hidden">Folders to scan</legend>
-          <div className="first-run__question" aria-hidden="true">
-            Where do you keep your projects?
-          </div>
-          {roots.map((path) => (
-            <label key={path} className="first-run__folder">
-              <input
-                type="checkbox"
-                className="check"
-                checked={!skipped.includes(path)}
-                onChange={() => toggle(path)}
-              />
-              <span className="mono">{path}</span>
-              <span className="first-run__note muted">Suggested</span>
-            </label>
-          ))}
-        </fieldset>
-        <div className="first-run__actions">
-          <button
-            className="btn btn--primary btn--lg"
-            disabled={chosen === 0}
-            onClick={() => go({ screen: "map" })}
-          >
-            Scan {plural(chosen, "folder")}
-          </button>
-          <button className="btn btn--lg" onClick={() => go({ screen: "settings" })}>
-            Add another folder
-          </button>
-        </div>
-      </div>
+      {git && (git.problem ? <GitMissing git={git} /> : <ChooseFolders version={git.version ?? ""} />)}
       <Burrow />
     </div>
   );

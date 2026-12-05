@@ -32,6 +32,10 @@
   overflow: auto;
 }
 
+.repo-list__items li {
+  flex: none;
+}
+
 .repo-list__item {
   display: flex;
   align-items: center;
@@ -54,9 +58,16 @@
   background: var(--cream);
 }
 
+.repo-list__text {
+  min-width: 0;
+}
+
 .repo-list__name {
   display: block;
+  overflow: hidden;
   font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .repo-list__note {
@@ -89,66 +100,66 @@
   border-bottom: var(--border);
 }
 
+.repo__heading {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .repo__chips {
   display: flex;
+  flex: none;
   gap: 8px;
 }
 
 .repo__body {
   display: flex;
   flex: 1;
-  align-items: flex-start;
-  gap: 24px;
+  flex-direction: column;
+  gap: 16px;
   min-height: 0;
-  padding: 0 24px 0 28px;
+  padding: 22px 28px;
+  overflow: auto;
 }
 
-.repo__history {
+.repo__cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.repo__cards .card {
   display: flex;
-  flex: 1;
   flex-direction: column;
+  gap: 10px;
+}
+
+.repo__remotes {
+  grid-column: 1 / -1;
+}
+
+.repo__soon {
+  font-size: 12px;
+}
+
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+}
+
+.facts div {
+  display: flex;
   gap: 12px;
-  align-self: stretch;
+}
+
+.facts dt {
+  flex: none;
+  width: 96px;
+}
+
+.facts dd {
   min-width: 0;
-  padding: 22px 4px 16px 0;
-  overflow: auto;
-}
-
-.changes {
-  display: flex;
-  flex: 0 1 380px;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 300px;
-  max-height: calc(100% - 44px);
-  margin-top: 22px;
-}
-
-.changes__header {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-}
-
-.changes__title {
-  font-size: 18px;
-  font-weight: 600;
-}
-
-.changes__files {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-height: 0;
-  overflow: auto;
-}
-
-.changes__files li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.changes__path {
-  font-size: 13px;
+  margin: 0;
+  overflow-wrap: anywhere;
 }

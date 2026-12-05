@@ -4,10 +4,11 @@ interface Props {
   title: string;
   note: string;
   checked: boolean;
-  onChange: (checked: boolean) => void;
+  disabled?: boolean;
+  onChange?: (checked: boolean) => void;
 }
 
-export function SwitchRow({ title, note, checked, onChange }: Props) {
+export function SwitchRow({ title, note, checked, disabled, onChange }: Props) {
   return (
     <div className="switch-row">
       <div>
@@ -19,7 +20,8 @@ export function SwitchRow({ title, note, checked, onChange }: Props) {
         role="switch"
         aria-checked={checked}
         aria-label={title}
-        onClick={() => onChange(!checked)}
+        disabled={disabled}
+        onClick={() => onChange?.(!checked)}
       />
     </div>
   );

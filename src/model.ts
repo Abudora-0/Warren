@@ -1,37 +1,15 @@
-// Hand-written for the mock phase. Will be generated from src-tauri/src/model.rs.
+// Types owned by Rust are generated into ./bindings by `pnpm test:rust`.
+export type { BranchName } from "./bindings/BranchName";
+export type { DirtyCounts } from "./bindings/DirtyCounts";
+export type { GitInfo } from "./bindings/GitInfo";
+export type { Remote } from "./bindings/Remote";
+export type { Repo } from "./bindings/Repo";
+export type { RepoStatus } from "./bindings/RepoStatus";
+export type { ScanProgress } from "./bindings/ScanProgress";
+export type { ScanSummary } from "./bindings/ScanSummary";
+export type { Settings } from "./bindings/Settings";
 
-export type RepoStatus = "inSync" | "needsAttention" | "failed" | "localOnly";
-
-export interface DirtyCounts {
-  staged: number;
-  unstaged: number;
-  untracked: number;
-  conflicted: number;
-}
-
-export interface Remote {
-  name: string;
-  url: string;
-  host: string;
-  owner: string;
-  repo: string;
-}
-
-export interface Repo {
-  id: string;
-  path: string;
-  name: string;
-  branch: string | null;
-  headSha: string | null;
-  detached: boolean;
-  dirty: DirtyCounts;
-  ahead: number | null;
-  behind: number | null;
-  remote: Remote | null;
-  status: RepoStatus;
-  lastCommitAt: number | null;
-  scannedAt: number;
-}
+// Hand-written until history and diffs move to Rust.
 
 export interface Commit {
   sha: string;
@@ -64,16 +42,4 @@ export interface DiffLine {
 export interface Hunk {
   header: string;
   lines: DiffLine[];
-}
-
-export type BranchName = "main" | "master";
-
-export interface Settings {
-  gitPath: string;
-  gitVersion: string;
-  defaultBranch: BranchName;
-  trailerPatterns: string[];
-  liveWatch: boolean;
-  startWithWindows: boolean;
-  warnBeforeRewrite: boolean;
 }

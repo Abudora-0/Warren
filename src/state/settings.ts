@@ -1,25 +1,27 @@
 import { create } from "zustand";
-import { suggestedRoots } from "../mock/data";
+import { api } from "../lib/ipc";
 import type { Settings } from "../model";
 
 interface SettingsState {
-  roots: string[];
   settings: Settings;
-  removeRoot: (path: string) => void;
-  update: (patch: Partial<Settings>) => void;
+  load: () => Promise<void>;
+  update: (patch: Partial<Settings>) => Promise<void>;
 }
 
-export const useSettings = create<SettingsState>((set) => ({
-  roots: suggestedRoots,
+export const useSettings = create<SettingsState>((set, get) => ({
+  // Placeholder until `load` reads the saved values.
   settings: {
-    gitPath: "C:\\Program Files\\Git\\cmd\\git.exe",
-    gitVersion: "2.47.1",
+    gitPath: null,
     defaultBranch: "main",
-    trailerPatterns: ["Co-Authored-By: *", "Generated with *"],
+    trailerPatterns: [],
     liveWatch: true,
     startWithWindows: false,
     warnBeforeRewrite: true,
   },
-  removeRoot: (path) => set((s) => ({ roots: s.roots.filter((root) => root !== path) })),
-  update: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
+  load: async () => set({ settings: await api.getSettings() }),
+  update: async (patch) => {
+    const settings = { ...get().settings, ...patch };
+    set({ settings });
+    await api.setSettings(settings);
+  },
 }));

@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { Sidebar } from "../app/Sidebar";
+import { Notices } from "../components/Notices";
 import { Segmented } from "../components/Segmented";
 import { StatusDot } from "../components/StatusDot";
 import { isActive, plural, relativeTime, repoNote } from "../lib/format";
-import { repos, SELF_OWNER } from "../mock/data";
+import { groupByOwner } from "../lib/groups";
 import type { Repo, RepoStatus } from "../model";
+import { useRepos } from "../state/repos";
 import { useRouter } from "../state/router";
 import "./BurrowMap.css";
 
@@ -30,25 +32,8 @@ const LEGEND: { status: RepoStatus; label: string }[] = [
 ];
 
 const ROW_SIZE = 4;
-const NO_REMOTE = "No remote";
 
 const matches = (repo: Repo, filter: Filter) => filter === "all" || repo.status === filter;
-
-function groupByOwner(list: Repo[]) {
-  const groups = new Map<string, Repo[]>();
-  for (const repo of list) {
-    const owner = repo.remote?.owner ?? NO_REMOTE;
-    groups.set(owner, [...(groups.get(owner) ?? []), repo]);
-  }
-  const rank = (owner: string) => (owner === SELF_OWNER ? 0 : owner === NO_REMOTE ? 2 : 1);
-  return [...groups]
-    .sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
-    .map(([owner, members]) => ({
-      owner,
-      title: owner === SELF_OWNER ? `@${owner}` : owner,
-      members,
-    }));
-}
 
 function chunk<T>(list: T[], size: number): T[][] {
   return Array.from({ length: Math.ceil(list.length / size) }, (_, i) =>
@@ -56,13 +41,21 @@ function chunk<T>(list: T[], size: number): T[][] {
   );
 }
 
-function MapView({ list, onOpen }: { list: Repo[]; onOpen: (repo: Repo) => void }) {
+interface ViewProps {
+  list: Repo[];
+  onOpen: (repo: Repo) => void;
+}
+
+function MapView({ list, onOpen }: ViewProps) {
   return (
     <div className="burrow-groups">
-      {groupByOwner(list).map(({ owner, title, members }) => (
-        <section key={owner} className="card burrow-group">
+      {groupByOwner(list).map(({ key, title, host, members }) => (
+        <section key={key} className="card burrow-group">
           <header className="burrow-group__header">
-            <h2 className="card__title">{title}</h2>
+            <h2 className="card__title">
+              {title}
+              {host && <span className="mono muted burrow-group__host">{host}</span>}
+            </h2>
             <span className="mono muted">{plural(members.length, "repo")}</span>
           </header>
           {chunk(members, ROW_SIZE).map((row) => (
@@ -89,7 +82,12 @@ function MapView({ list, onOpen }: { list: Repo[]; onOpen: (repo: Repo) => void 
   );
 }
 
-function ListView({ list, onOpen }: { list: Repo[]; onOpen: (repo: Repo) => void }) {
+function remoteLabel({ remote }: Repo): string {
+  if (!remote) return "none";
+  return remote.host ? remote.owner || remote.host : "local folder";
+}
+
+function ListView({ list, onOpen }: ViewProps) {
   return (
     <div className="card repo-table">
       <table>
@@ -112,9 +110,11 @@ function ListView({ list, onOpen }: { list: Repo[]; onOpen: (repo: Repo) => void
                 </button>
               </td>
               <td className={`note--${repo.status}`}>{repoNote(repo)}</td>
-              <td className="mono">{repo.branch ?? "detached"}</td>
-              <td className="mono">{repo.remote?.owner ?? "none"}</td>
-              <td className="muted">{repo.lastCommitAt ? relativeTime(repo.lastCommitAt) : "never"}</td>
+              <td className="mono">{repo.branch ?? (repo.detached ? "detached" : "unknown")}</td>
+              <td className="mono">{remoteLabel(repo)}</td>
+              <td className="muted">
+                {repo.lastCommitAt ? relativeTime(repo.lastCommitAt) : "never"}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -123,8 +123,53 @@ function ListView({ list, onOpen }: { list: Repo[]; onOpen: (repo: Repo) => void
   );
 }
 
+function EmptyMap({ filtered, onReset }: { filtered: boolean; onReset: () => void }) {
+  const { roots, scans, pickAndWatch, scan } = useRepos();
+
+  if (filtered) {
+    return (
+      <div className="card empty-state">
+        <h2 className="card__title">Nothing down this tunnel</h2>
+        <p className="muted">No repo matches that search and filter.</p>
+        <button className="btn" onClick={onReset}>
+          Show all repos
+        </button>
+      </div>
+    );
+  }
+  if (scans > 0) {
+    return (
+      <div className="card empty-state" role="status">
+        <h2 className="card__title">Digging through your folders</h2>
+        <p className="muted">Repos appear here as Warren finds them.</p>
+      </div>
+    );
+  }
+  return (
+    <div className="card empty-state">
+      <h2 className="card__title">{roots.length ? "No repos found" : "No folders watched yet"}</h2>
+      <p className="muted">
+        {roots.length
+          ? "Warren found no git repos in your watched folders."
+          : "Add the folder where you keep your projects."}
+      </p>
+      <div className="empty-state__actions">
+        <button className="btn btn--primary" onClick={() => void pickAndWatch()}>
+          Add a folder
+        </button>
+        {roots.length > 0 && (
+          <button className="btn" onClick={() => void scan()}>
+            Scan again
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function BurrowMap() {
   const go = useRouter((s) => s.go);
+  const { repos, roots, scans, progress, scan } = useRepos();
   const [view, setView] = useState<View>("map");
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
@@ -134,6 +179,10 @@ export function BurrowMap() {
     (repo) => matches(repo, filter) && repo.name.toLowerCase().includes(needle),
   );
   const open = (repo: Repo) => go({ screen: "repo", repoId: repo.id });
+  const reset = () => {
+    setQuery("");
+    setFilter("all");
+  };
 
   return (
     <>
@@ -144,6 +193,21 @@ export function BurrowMap() {
             <h1 className="page-title">Burrow map</h1>
             <p className="muted burrow__count">
               {plural(repos.length, "repo")} in {plural(groupByOwner(repos).length, "place")}
+              {scans > 0 ? (
+                <span role="status">
+                  {" · Digging"}
+                  {progress && ` ${progress.done} of ${progress.found}`}
+                </span>
+              ) : (
+                roots.length > 0 && (
+                  <>
+                    {" · "}
+                    <button className="link-btn" onClick={() => void scan()}>
+                      Rescan
+                    </button>
+                  </>
+                )
+              )}
             </p>
           </div>
           <div className="burrow__tools">
@@ -172,21 +236,11 @@ export function BurrowMap() {
           ))}
         </div>
 
+        <Notices />
+
         <div className="burrow__content">
           {visible.length === 0 ? (
-            <div className="card empty-state">
-              <h2 className="card__title">Nothing down this tunnel</h2>
-              <p className="muted">No repo matches that search and filter.</p>
-              <button
-                className="btn"
-                onClick={() => {
-                  setQuery("");
-                  setFilter("all");
-                }}
-              >
-                Show all repos
-              </button>
-            </div>
+            <EmptyMap filtered={repos.length > 0} onReset={reset} />
           ) : view === "map" ? (
             <MapView list={visible} onOpen={open} />
           ) : (

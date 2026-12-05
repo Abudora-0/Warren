@@ -30,7 +30,8 @@ export function InitDone() {
       <div className="init__actions">
         <button
           className="btn btn--primary btn--lg"
-          onClick={() => go({ screen: "repo", repoId: initTarget.name })}
+          // Opens the new repo once init really creates one.
+          onClick={() => go({ screen: "map" })}
         >
           Open {initTarget.name}
         </button>

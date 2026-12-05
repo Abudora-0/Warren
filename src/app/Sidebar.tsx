@@ -1,4 +1,5 @@
 import { useInit } from "../state/init";
+import { useRepos } from "../state/repos";
 import { useRouter, type Route } from "../state/router";
 import { useSettings } from "../state/settings";
 import "./Sidebar.css";
@@ -23,11 +24,12 @@ export function DigInButton({ label = "Dig in: new repo from folder", className 
 
 export function Sidebar({ showFolders = false }: { showFolders?: boolean }) {
   const { route, lastRepoId, go } = useRouter();
-  const roots = useSettings((s) => s.roots);
+  const roots = useRepos((s) => s.roots);
+  const firstRepoId = useRepos((s) => s.repos[0]?.id ?? "");
 
   const links: { label: string; to: Route }[] = [
     { label: "Burrow map", to: { screen: "map" } },
-    { label: "Repo detail", to: { screen: "repo", repoId: lastRepoId } },
+    { label: "Repo detail", to: { screen: "repo", repoId: lastRepoId || firstRepoId } },
     { label: "Settings", to: { screen: "settings" } },
   ];
 

@@ -12,9 +12,12 @@ export function relativeTime(at: number, now = nowSeconds()): string {
   if (age < DAY) return `${Math.floor(age / HOUR)} h ago`;
   if (age < 2 * DAY) return "yesterday";
   if (age < 7 * DAY) return `${Math.floor(age / DAY)} days ago`;
-  return new Date(at * 1000).toLocaleDateString("en-US", {
+  const date = new Date(at * 1000);
+  const thisYear = date.getFullYear() === new Date(now * 1000).getFullYear();
+  return date.toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
+    year: thisYear ? undefined : "numeric",
   });
 }
 
@@ -22,20 +25,20 @@ export function plural(count: number, word: string): string {
   return `${count} ${word}${count === 1 ? "" : "s"}`;
 }
 
-export function dirtyCount(repo: Repo): number {
-  const { staged, unstaged, untracked, conflicted } = repo.dirty;
-  return staged + unstaged + untracked + conflicted;
-}
-
+/** The one-line state shown next to every status dot. */
 export function repoNote(repo: Repo): string {
+  if (repo.problem) return "Can't read";
   if (repo.status === "failed") return "Release failed";
-  const dirty = dirtyCount(repo);
-  if (dirty > 0) return `${dirty} uncommitted`;
+  if (repo.dirty.files > 0) return `${repo.dirty.files} uncommitted`;
+  if (repo.headSha === null) return "No commits yet";
+  if (repo.ahead && repo.behind) return `${repo.ahead} unpushed, ${repo.behind} behind`;
   if (repo.ahead) return `${repo.ahead} unpushed`;
   if (repo.behind) return `${repo.behind} behind`;
-  return repo.status === "localOnly" ? "No remote" : "In sync";
+  if (repo.detached) return "Detached HEAD";
+  if (!repo.remote) return "No remote";
+  return repo.ahead === null ? "No upstream" : "In sync";
 }
 
 export function isActive(repo: Repo, now = nowSeconds()): boolean {
-  return dirtyCount(repo) > 0 || (repo.lastCommitAt !== null && now - repo.lastCommitAt < DAY);
+  return repo.dirty.files > 0 || (repo.lastCommitAt !== null && now - repo.lastCommitAt < DAY);
 }

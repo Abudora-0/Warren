@@ -1,15 +1,20 @@
-import { useState } from "react";
 import { DigInButton } from "../app/Sidebar";
-import { FileStatusMark } from "../components/FileStatus";
 import { StatusDot } from "../components/StatusDot";
-import { Timeline, type TimelineItem } from "../components/Timeline";
-import { dirtyCount, plural, repoNote } from "../lib/format";
-import { commitItems } from "../lib/timeline";
-import { changedFiles, commits, repos } from "../mock/data";
+import { plural, relativeTime, repoNote } from "../lib/format";
+import type { Remote, Repo, RepoStatus } from "../model";
+import { useRepos } from "../state/repos";
 import { useRouter } from "../state/router";
 import "./RepoDetail.css";
 
-function RepoList({ currentId }: { currentId: string }) {
+// Same colours as the dots on the map.
+const PILL_CLASS: Record<RepoStatus, string> = {
+  inSync: "pill--ok",
+  needsAttention: "",
+  failed: "pill--danger",
+  localOnly: "pill--quiet",
+};
+
+function RepoList({ repos, currentId }: { repos: Repo[]; currentId?: string }) {
   const go = useRouter((s) => s.go);
 
   return (
@@ -24,10 +29,11 @@ function RepoList({ currentId }: { currentId: string }) {
             <button
               className="repo-list__item"
               aria-current={repo.id === currentId ? "page" : undefined}
+              title={repo.path}
               onClick={() => go({ screen: "repo", repoId: repo.id })}
             >
               <StatusDot status={repo.status} />
-              <span>
+              <span className="repo-list__text">
                 <span className="repo-list__name">{repo.name}</span>
                 <span className={`repo-list__note note-text--${repo.status}`}>{repoNote(repo)}</span>
               </span>
@@ -40,94 +46,134 @@ function RepoList({ currentId }: { currentId: string }) {
   );
 }
 
-function ChangesCard({ count }: { count: number }) {
-  const [message, setMessage] = useState("");
-  const files = changedFiles.slice(0, count);
+function Facts({ rows }: { rows: [string, string][] }) {
+  return (
+    <dl className="facts">
+      {rows.map(([label, value]) => (
+        <div key={label}>
+          <dt className="muted">{label}</dt>
+          <dd className="selectable">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
 
-  if (files.length === 0) {
-    return (
-      <section className="card card--raised changes">
-        <h2 className="changes__title">Changes</h2>
-        <p className="muted">Nothing to commit. This tunnel is tidy.</p>
-      </section>
-    );
-  }
+function RemoteFacts({ remote }: { remote: Remote }) {
+  return (
+    <Facts
+      rows={[
+        ["Name", remote.name],
+        ["URL", remote.url],
+        ...(remote.host
+          ? ([
+              ["Host", remote.host],
+              ["Owner", remote.owner],
+            ] as [string, string][])
+          : []),
+      ]}
+    />
+  );
+}
+
+function upstreamText(repo: Repo): string {
+  if (!repo.upstream || repo.ahead === null) return "no upstream";
+  return `${repo.upstream}: ${repo.ahead} ahead, ${repo.behind} behind`;
+}
+
+function Overview({ repo }: { repo: Repo }) {
+  const { dirty } = repo;
 
   return (
-    <form
-      className="card card--raised changes"
-      // Committing is wired up with the git layer.
-      onSubmit={(e) => e.preventDefault()}
-    >
-      <header className="changes__header">
-        <h2 className="changes__title">Changes</h2>
-        <span className="mono muted">{plural(files.length, "file")}</span>
-      </header>
-      <ul className="changes__files">
-        {files.map((file) => (
-          <li key={file.path}>
-            <FileStatusMark status={file.status} />
-            <span className="mono changes__path">{file.path}</span>
-          </li>
-        ))}
-      </ul>
-      <input
-        className="input"
-        aria-label="Commit message"
-        placeholder="Describe this change"
-        value={message}
-        onChange={(e) => setMessage(e.target.value)}
-      />
-      <button className="btn btn--primary" disabled={!message.trim()}>
-        Commit {plural(files.length, "file")}
-      </button>
-    </form>
+    <div className="repo__body">
+      {repo.problem && (
+        <section className="notice notice--error" role="alert">
+          <span className="selectable">{repo.problem}</span>
+        </section>
+      )}
+      <div className="repo__cards">
+        <section className="card card--raised">
+          <h2 className="card__title">Working tree</h2>
+          <Facts
+            rows={[
+              ["Changed", plural(dirty.files, "file")],
+              ["Staged", String(dirty.staged)],
+              ["Unstaged", String(dirty.unstaged)],
+              ["Untracked", String(dirty.untracked)],
+              ["Conflicted", String(dirty.conflicted)],
+            ]}
+          />
+        </section>
+        <section className="card card--raised">
+          <h2 className="card__title">Branch</h2>
+          <Facts
+            rows={[
+              ["Upstream", upstreamText(repo)],
+              ["HEAD", repo.headSha?.slice(0, 7) ?? "no commits yet"],
+              ["Last commit", repo.lastCommitAt ? relativeTime(repo.lastCommitAt) : "never"],
+            ]}
+          />
+        </section>
+        <section className="card card--raised repo__remotes">
+          <h2 className="card__title">Remotes</h2>
+          {repo.remote ? (
+            [repo.remote, ...repo.otherRemotes].map((remote) => (
+              <RemoteFacts key={remote.name} remote={remote} />
+            ))
+          ) : (
+            <p className="muted">This repo lives only on this PC.</p>
+          )}
+        </section>
+      </div>
+      <p className="muted repo__soon">Commit history and committing arrive in the next phase.</p>
+    </div>
   );
 }
 
 export function RepoDetail({ repoId }: { repoId: string }) {
   const go = useRouter((s) => s.go);
-  const repo = repos.find((item) => item.id === repoId) ?? repos[0];
-  const dirty = dirtyCount(repo);
-
-  const uncommitted: TimelineItem = {
-    id: "uncommitted",
-    title: "Uncommitted changes",
-    meta: `${plural(dirty, "file")} changed`,
-    kind: "uncommitted",
-  };
-  const items = [...(dirty ? [uncommitted] : []), ...commitItems(commits, repo.headSha)];
+  const repos = useRepos((s) => s.repos);
+  const repo = repos.find((item) => item.id === repoId);
 
   return (
     <>
-      <RepoList currentId={repo.id} />
+      <RepoList repos={repos} currentId={repo?.id} />
       <div className="repo">
-        <header className="repo__header">
-          <div>
-            <h1 className="page-title">{repo.name}</h1>
-            <p className="mono muted selectable">{repo.path}</p>
+        {repo ? (
+          <>
+            <header className="repo__header">
+              <div className="repo__heading">
+                <h1 className="page-title">{repo.name}</h1>
+                <p className="mono muted selectable">{repo.path}</p>
+              </div>
+              <div className="repo__chips">
+                <span className="pill mono">
+                  {repo.branch ?? (repo.detached ? "detached" : "unknown")}
+                </span>
+                <span className={`pill ${PILL_CLASS[repo.status]}`}>
+                  {repoNote(repo)}
+                </span>
+              </div>
+            </header>
+            <Overview repo={repo} />
+          </>
+        ) : (
+          <div className="repo__body">
+            <div className="card empty-state">
+              <h2 className="card__title">
+                {repos.length ? "Pick a repo" : "No repos in the burrow yet"}
+              </h2>
+              <p className="muted">
+                {repos.length
+                  ? "Choose one from the list to see how it is doing."
+                  : "Add a folder from the burrow map and Warren will find them."}
+              </p>
+              <button className="btn" onClick={() => go({ screen: "map" })}>
+                Back to burrow map
+              </button>
+            </div>
           </div>
-          <div className="repo__chips">
-            <span className="pill mono">{repo.branch ?? "detached"}</span>
-            <span className={`pill ${repo.status === "failed" ? "pill--danger" : "pill--ok"}`}>
-              {repoNote(repo)}
-            </span>
-          </div>
-        </header>
-        <div className="repo__body">
-          <section className="repo__history">
-            <h2 className="section-label">History</h2>
-            <Timeline
-              items={items}
-              onSelect={(item) => {
-                if (item.kind !== "uncommitted") {
-                  go({ screen: "commit", repoId: repo.id, sha: item.id });
-                }
-              }}
-            />
-          </section>
-          <ChangesCard count={dirty} />
-        </div>
+        )}
       </div>
     </>
   );

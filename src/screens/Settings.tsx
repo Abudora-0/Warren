@@ -1,102 +1,149 @@
 import { Sidebar } from "../app/Sidebar";
+import { Notices } from "../components/Notices";
 import { BRANCH_OPTIONS, Segmented } from "../components/Segmented";
 import { SwitchRow } from "../components/Switch";
 import { plural } from "../lib/format";
-import { repos } from "../mock/data";
+import { pickGitExecutable } from "../lib/ipc";
+import { isWithin } from "../lib/paths";
+import { useRepos } from "../state/repos";
 import { useSettings } from "../state/settings";
 import "./Settings.css";
 
-const repoCount = (root: string) => repos.filter((repo) => repo.path.startsWith(`${root}\\`)).length;
+function WatchedFolders() {
+  const { repos, roots, pickAndWatch, removeRoot } = useRepos();
+
+  return (
+    <section className="card settings__card">
+      <header className="settings__header">
+        <h2 className="card__title">Watched folders</h2>
+        <button className="btn btn--cta" onClick={() => void pickAndWatch()}>
+          Add folder
+        </button>
+      </header>
+      {roots.length === 0 ? (
+        <p className="muted">No folders yet. Add one and Warren will dig through it.</p>
+      ) : (
+        <ul className="settings__roots">
+          {roots.map((root) => (
+            <li key={root}>
+              <span className="mono selectable">{root}</span>
+              <span className="settings__count muted">
+                {plural(repos.filter((repo) => isWithin(repo.path, root)).length, "repo")}
+              </span>
+              <button
+                className="link-btn link-btn--danger"
+                aria-label={`Stop watching ${root}`}
+                title="Stops watching. Your files are not touched."
+                onClick={() => void removeRoot(root)}
+              >
+                Remove
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function GitCard() {
+  const { git, checkGit, scan } = useRepos();
+  const { settings, update } = useSettings();
+
+  const useGit = async (gitPath: string | null) => {
+    await update({ gitPath });
+    await checkGit();
+    void scan();
+  };
+
+  const browse = async () => {
+    const path = await pickGitExecutable();
+    if (path) await useGit(path);
+  };
+
+  return (
+    <section className="card settings__card">
+      <h2 className="card__title">Git</h2>
+      <div className="field">
+        <span className="field__label">Git executable</span>
+        <div className="settings__git">
+          <span className="settings__path mono selectable">{git?.path ?? "not found"}</span>
+          {git?.problem ? (
+            <span className="pill pill--danger">not usable</span>
+          ) : (
+            <span className="pill pill--ok">v{git?.version}</span>
+          )}
+        </div>
+        {git?.problem && <p className="settings__problem">{git.problem}</p>}
+        <div className="settings__links">
+          <button className="link-btn" onClick={() => void browse()}>
+            Browse for git.exe
+          </button>
+          {settings.gitPath && (
+            <button className="link-btn" onClick={() => void useGit(null)}>
+              Find automatically
+            </button>
+          )}
+        </div>
+      </div>
+      <div className="field">
+        <span className="field__label">Default branch name</span>
+        <Segmented
+          mono
+          label="Default branch name"
+          options={BRANCH_OPTIONS}
+          value={settings.defaultBranch}
+          onChange={(defaultBranch) => void update({ defaultBranch })}
+        />
+      </div>
+      <label className="field">
+        <span className="field__label">AI trailer patterns to flag, one per line</span>
+        <textarea
+          className="input mono"
+          rows={3}
+          spellCheck={false}
+          value={settings.trailerPatterns.join("\n")}
+          onChange={(e) => void update({ trailerPatterns: e.target.value.split("\n") })}
+        />
+      </label>
+    </section>
+  );
+}
 
 export function Settings() {
-  const { roots, settings, removeRoot, update } = useSettings();
+  const { settings, update } = useSettings();
 
   return (
     <>
       <Sidebar />
       <div className="settings">
         <h1 className="page-title">Settings</h1>
-
-        <section className="card settings__card">
-          <header className="settings__header">
-            <h2 className="card__title">Watched folders</h2>
-            {/* The folder picker arrives with scanning. */}
-            <button className="btn btn--cta">Add folder</button>
-          </header>
-          {roots.length === 0 ? (
-            <p className="muted">No folders yet. Add one and Warren will dig through it.</p>
-          ) : (
-            <ul className="settings__roots">
-              {roots.map((root) => (
-                <li key={root}>
-                  <span className="mono selectable">{root}</span>
-                  <span className="settings__count muted">{plural(repoCount(root), "repo")}</span>
-                  <button
-                    className="link-btn link-btn--danger"
-                    aria-label={`Remove ${root}`}
-                    onClick={() => removeRoot(root)}
-                  >
-                    Remove
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+        <Notices />
+        <WatchedFolders />
 
         <div className="settings__columns">
           <section className="card settings__card">
             <h2 className="card__title">Live updates</h2>
             <SwitchRow
               title="Watch files in real time"
-              note="Updates within about 2 seconds."
+              note="Arrives in the next phase."
               checked={settings.liveWatch}
-              onChange={(liveWatch) => update({ liveWatch })}
+              disabled
             />
             <SwitchRow
               title="Start with Windows"
-              note="Opens quietly in the tray."
+              note="Arrives with the tray option."
               checked={settings.startWithWindows}
-              onChange={(startWithWindows) => update({ startWithWindows })}
+              disabled
             />
             <SwitchRow
               title="Warn before rewriting history"
               note="Always on for pushed commits."
               checked={settings.warnBeforeRewrite}
-              onChange={(warnBeforeRewrite) => update({ warnBeforeRewrite })}
+              onChange={(warnBeforeRewrite) => void update({ warnBeforeRewrite })}
             />
           </section>
-
-          <section className="card settings__card">
-            <h2 className="card__title">Git</h2>
-            <div className="field">
-              <span className="field__label">Git executable</span>
-              <div className="settings__git">
-                <span className="settings__path mono selectable">{settings.gitPath}</span>
-                <span className="pill pill--ok">v{settings.gitVersion}</span>
-              </div>
-            </div>
-            <div className="field">
-              <span className="field__label">Default branch name</span>
-              <Segmented
-                mono
-                label="Default branch name"
-                options={BRANCH_OPTIONS}
-                value={settings.defaultBranch}
-                onChange={(defaultBranch) => update({ defaultBranch })}
-              />
-            </div>
-            <label className="field">
-              <span className="field__label">AI trailer patterns to flag, one per line</span>
-              <textarea
-                className="input mono"
-                rows={2}
-                spellCheck={false}
-                value={settings.trailerPatterns.join("\n")}
-                onChange={(e) => update({ trailerPatterns: e.target.value.split("\n") })}
-              />
-            </label>
-          </section>
+          <GitCard />
         </div>
 
         <footer className="settings__footer muted">

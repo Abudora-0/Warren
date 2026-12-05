@@ -68,12 +68,14 @@
 
 .settings__git {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
 }
 
+/* A wide basis drops the version pill below rather than squeezing the path. */
 .settings__path {
-  flex: 1;
+  flex: 1 1 360px;
   min-width: 0;
   padding: 9px 12px;
   overflow-wrap: anywhere;
@@ -91,5 +93,15 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 16px;
+  font-size: 12px;
+}
+
+.settings__links {
+  display: flex;
+  gap: 16px;
+}
+
+.settings__problem {
+  color: var(--rose-dark);
   font-size: 12px;
 }

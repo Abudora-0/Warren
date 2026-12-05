@@ -43,3 +43,7 @@
 .switch[aria-checked="true"]::after {
   left: 22px;
 }
+
+.switch:disabled {
+  opacity: 0.45;
+}

@@ -2,7 +2,8 @@ import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Fragment } from "react";
 import { Logo } from "../components/Logo";
-import { repos } from "../mock/data";
+import type { Repo } from "../model";
+import { useRepos } from "../state/repos";
 import { useRouter, type Route } from "../state/router";
 import "./TitleBar.css";
 
@@ -11,11 +12,13 @@ interface Crumb {
   to?: Route;
 }
 
-function crumbsFor(route: Route): Crumb[] {
-  const repoName = (id: string) => repos.find((repo) => repo.id === id)?.name ?? id;
+function crumbsFor(route: Route, repos: Repo[]): Crumb[] {
+  const repoName = (id: string) => repos.find((repo) => repo.id === id)?.name ?? "Repo";
   const home: Crumb = { label: "Burrow map", to: { screen: "map" } };
 
   switch (route.screen) {
+    case "loading":
+      return [];
     case "firstRun":
       return [{ label: "Welcome" }];
     case "map":
@@ -66,7 +69,8 @@ function WindowControls() {
 export function TitleBar() {
   const route = useRouter((s) => s.route);
   const go = useRouter((s) => s.go);
-  const crumbs = crumbsFor(route);
+  const repos = useRepos((s) => s.repos);
+  const crumbs = crumbsFor(route, repos);
 
   return (
     <header className="titlebar" data-tauri-drag-region>
