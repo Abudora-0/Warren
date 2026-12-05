@@ -4,6 +4,7 @@ pub mod changes;
 pub mod history;
 pub mod init;
 pub mod repos;
+pub mod rewrite;
 pub mod settings;
 
 use std::collections::HashSet;

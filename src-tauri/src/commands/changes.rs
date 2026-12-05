@@ -66,7 +66,7 @@ pub async fn set_identity(
 }
 
 /// Runs one change to a repo at a time, then publishes the repo's new state.
-async fn write<T: Send + 'static>(
+pub(super) async fn write<T: Send + 'static>(
     app: AppHandle,
     id: String,
     work: impl FnOnce(&Git, &Path) -> Result<T> + Send + 'static,

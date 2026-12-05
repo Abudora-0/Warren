@@ -5,14 +5,14 @@ mod model;
 mod platform;
 mod scanner;
 mod store;
-mod trailers;
 #[cfg(test)]
 mod testing;
+mod trailers;
 mod watcher;
 
 use tauri::Manager;
 
-use commands::{changes, history, init, repos, settings, AppState};
+use commands::{changes, history, init, repos, rewrite, settings, AppState};
 
 pub fn run() {
     tauri::Builder::default()
@@ -48,6 +48,11 @@ pub fn run() {
             changes::commit,
             changes::get_identity,
             changes::set_identity,
+            rewrite::preview_rewrite,
+            rewrite::rewrite_message,
+            rewrite::get_undo,
+            rewrite::undo_rewrite,
+            rewrite::check_message,
             init::init_check,
             init::preview_init,
             init::init_repo,
