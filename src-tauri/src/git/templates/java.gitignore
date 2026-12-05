@@ -1,0 +1,28 @@
+# Build output
+target/
+build/
+out/
+.gradle/
+*.class
+*.war
+*.ear
+hs_err_pid*
+
+# The Gradle wrapper belongs in the repo
+!gradle/wrapper/gradle-wrapper.jar
+
+# Editors
+.idea/
+*.iml
+
+# Logs
+*.log
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Windows
+Thumbs.db
+Desktop.ini

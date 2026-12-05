@@ -2,6 +2,7 @@
 
 pub mod changes;
 pub mod diff;
+pub mod init;
 pub mod inspect;
 pub mod log;
 pub mod remote;

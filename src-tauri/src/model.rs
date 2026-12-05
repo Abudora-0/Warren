@@ -70,6 +70,15 @@ pub enum BranchName {
     Master,
 }
 
+impl BranchName {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Main => "main",
+            Self::Master => "master",
+        }
+    }
+}
+
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase", default)]
 #[ts(export)]
@@ -280,4 +289,136 @@ pub struct Diff {
 pub struct Identity {
     pub name: Option<String>,
     pub email: Option<String>,
+}
+
+/// A bundled `.gitignore`.
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, Default, PartialEq)]
+#[ts(export)]
+pub enum Template {
+    Node,
+    Python,
+    Rust,
+    Java,
+    /// Only the files Windows scatters around.
+    #[default]
+    #[serde(rename = "None")]
+    #[ts(rename = "None")]
+    Minimal,
+}
+
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct SizedPath {
+    pub path: String,
+    pub bytes: u64,
+}
+
+/// A dependency or build folder, which rarely belongs in git.
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct JunkFolder {
+    pub name: String,
+    /// All folders of this name together.
+    pub bytes: u64,
+    /// Whether the suggested ignore rules keep it out of the first commit.
+    pub excluded: bool,
+}
+
+/// What Warren found in a folder before touching it.
+#[derive(Serialize, TS, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct InitCheck {
+    pub path: String,
+    pub name: String,
+    pub is_repo: bool,
+    /// An earlier attempt left an empty `.git`, which Warren will carry on with.
+    pub leftover: bool,
+    /// The repo this folder sits inside, if any.
+    pub parent_repo: Option<String>,
+    /// Why Warren will not make a repo here.
+    pub blocked: Option<String>,
+    pub files: u32,
+    pub bytes: u64,
+    /// False when the folder was too big to finish counting.
+    pub complete: bool,
+    pub junk: Vec<JunkFolder>,
+    /// Files over 100 MB.
+    pub large: Vec<SizedPath>,
+    pub template: Template,
+    pub has_gitignore: bool,
+    pub has_readme: bool,
+}
+
+#[derive(Deserialize, TS, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct NewIdentity {
+    pub name: String,
+    pub email: String,
+    pub global: bool,
+}
+
+#[derive(Deserialize, TS, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct InitOptions {
+    pub message: String,
+    pub branch: BranchName,
+    pub template: Template,
+    pub readme: bool,
+    /// Add the template to a `.gitignore` that is already there.
+    pub append_gitignore: bool,
+    pub identity: Option<NewIdentity>,
+}
+
+#[derive(Serialize, TS, Clone, Copy, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub enum StepState {
+    #[default]
+    Pending,
+    Done,
+    Failed,
+}
+
+#[derive(Serialize, TS, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct InitStep {
+    pub title: String,
+    /// Shown to the user before it runs.
+    pub command: String,
+    pub state: StepState,
+}
+
+/// What init would do, without doing it.
+#[derive(Serialize, TS, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct InitPlan {
+    pub steps: Vec<InitStep>,
+    /// Files and size of the first commit.
+    pub files: u32,
+    pub bytes: u64,
+    pub large: Vec<SizedPath>,
+    /// Repos inside the folder, which git would record only as links.
+    pub nested: Vec<String>,
+}
+
+#[derive(Serialize, TS, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct InitReport {
+    pub steps: Vec<InitStep>,
+    /// Short hash of the first commit.
+    pub commit: Option<String>,
+    pub error: Option<String>,
+    /// Git needs a name and email before the commit can be made.
+    pub identity_missing: bool,
+    /// The failed attempt left a `.git` folder that Warren can remove.
+    pub removable: bool,
+    pub repo_id: Option<String>,
 }

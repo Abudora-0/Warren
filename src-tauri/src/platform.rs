@@ -42,6 +42,38 @@ pub fn is_within(path: &str, root: &str) -> bool {
         .is_some_and(|rest| rest.is_empty() || rest.starts_with('\\'))
 }
 
+/// Why a folder is too important to turn into a repo, if it is.
+pub fn protected_reason(folder: &Path) -> Option<&'static str> {
+    let path = folder.to_string_lossy();
+    let variable = |name: &str| env::var(name).ok().filter(|value| !value.is_empty());
+    let is = |name: &str| {
+        variable(name).is_some_and(|value| value.trim_end_matches('\\').eq_ignore_ascii_case(&path))
+    };
+
+    if folder.parent().is_none() {
+        Some("A whole drive is too much for one repo. Pick a project folder.")
+    } else if variable("USERPROFILE").is_some_and(|home| is_within(&home, &path)) {
+        Some("This holds your whole user profile. Pick a project folder inside it.")
+    } else if variable("SystemRoot").is_some_and(|windows| is_within(&path, &windows)) {
+        Some("This folder is part of Windows.")
+    } else if [
+        "ProgramFiles",
+        "ProgramFiles(x86)",
+        "ProgramData",
+        "APPDATA",
+        "LOCALAPPDATA",
+    ]
+    .into_iter()
+    .any(is)
+    {
+        Some("Programs keep their own files here. Pick a project folder.")
+    } else if folder.components().any(|part| part.as_os_str() == ".git") {
+        Some("This is inside git's own folder.")
+    } else {
+        None
+    }
+}
+
 /// Usual install locations, for when git is not on PATH.
 pub fn git_fallbacks() -> Vec<PathBuf> {
     let installs = [

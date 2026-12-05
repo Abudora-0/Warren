@@ -1,0 +1,12 @@
+# Build output
+target/
+**/*.rs.bk
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Windows
+Thumbs.db
+Desktop.ini
