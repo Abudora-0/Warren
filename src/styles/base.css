@@ -313,3 +313,14 @@ textarea.input {
   display: flex;
   gap: 10px;
 }
+
+.check:indeterminate {
+  background: var(--ink);
+}
+
+.check:indeterminate::after {
+  content: "";
+  width: 9px;
+  height: 2.5px;
+  background: var(--cream);
+}

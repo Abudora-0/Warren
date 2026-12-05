@@ -1,7 +1,12 @@
-import { DigInButton } from "../app/Sidebar";
-import { StatusDot } from "../components/StatusDot";
-import { plural, relativeTime, repoNote } from "../lib/format";
-import type { Remote, Repo, RepoStatus } from "../model";
+import { ChangedFiles } from "../components/ChangedFiles";
+import { CommitBox } from "../components/CommitBox";
+import { DetailNotices } from "../components/DetailNotices";
+import { History } from "../components/History";
+import { RepoList } from "../components/RepoList";
+import { plural, repoNote } from "../lib/format";
+import { UNCOMMITTED } from "../lib/timeline";
+import type { Repo, RepoStatus } from "../model";
+import { useDetail } from "../state/detail";
 import { useRepos } from "../state/repos";
 import { useRouter } from "../state/router";
 import "./RepoDetail.css";
@@ -14,119 +19,57 @@ const PILL_CLASS: Record<RepoStatus, string> = {
   localOnly: "pill--quiet",
 };
 
-function RepoList({ repos, currentId }: { repos: Repo[]; currentId?: string }) {
-  const go = useRouter((s) => s.go);
-
-  return (
-    <aside className="repo-list">
-      <header className="repo-list__header">
-        <h2>Repos</h2>
-        <span className="mono muted">{repos.length} found</span>
-      </header>
-      <ul className="repo-list__items">
-        {repos.map((repo) => (
-          <li key={repo.id}>
-            <button
-              className="repo-list__item"
-              aria-current={repo.id === currentId ? "page" : undefined}
-              title={repo.path}
-              onClick={() => go({ screen: "repo", repoId: repo.id })}
-            >
-              <StatusDot status={repo.status} />
-              <span className="repo-list__text">
-                <span className="repo-list__name">{repo.name}</span>
-                <span className={`repo-list__note note-text--${repo.status}`}>{repoNote(repo)}</span>
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <DigInButton />
-    </aside>
-  );
+function tracking(repo: Repo): string {
+  if (!repo.remote) return "Lives only on this PC";
+  const remotes = [repo.remote, ...repo.otherRemotes]
+    .map((remote) => `${remote.name}: ${remote.url}`)
+    .join("   ");
+  if (!repo.upstream || repo.ahead === null) return `No upstream · ${remotes}`;
+  return `${repo.ahead} ahead, ${repo.behind} behind ${repo.upstream} · ${remotes}`;
 }
 
-function Facts({ rows }: { rows: [string, string][] }) {
+function Header({ repo }: { repo: Repo }) {
   return (
-    <dl className="facts">
-      {rows.map(([label, value]) => (
-        <div key={label}>
-          <dt className="muted">{label}</dt>
-          <dd className="selectable">{value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-function RemoteFacts({ remote }: { remote: Remote }) {
-  return (
-    <Facts
-      rows={[
-        ["Name", remote.name],
-        ["URL", remote.url],
-        ...(remote.host
-          ? ([
-              ["Host", remote.host],
-              ["Owner", remote.owner],
-            ] as [string, string][])
-          : []),
-      ]}
-    />
-  );
-}
-
-function upstreamText(repo: Repo): string {
-  if (!repo.upstream || repo.ahead === null) return "no upstream";
-  return `${repo.upstream}: ${repo.ahead} ahead, ${repo.behind} behind`;
-}
-
-function Overview({ repo }: { repo: Repo }) {
-  const { dirty } = repo;
-
-  return (
-    <div className="repo__body">
-      {repo.problem && (
-        <section className="notice notice--error" role="alert">
-          <span className="selectable">{repo.problem}</span>
-        </section>
-      )}
-      <div className="repo__cards">
-        <section className="card card--raised">
-          <h2 className="card__title">Working tree</h2>
-          <Facts
-            rows={[
-              ["Changed", plural(dirty.files, "file")],
-              ["Staged", String(dirty.staged)],
-              ["Unstaged", String(dirty.unstaged)],
-              ["Untracked", String(dirty.untracked)],
-              ["Conflicted", String(dirty.conflicted)],
-            ]}
-          />
-        </section>
-        <section className="card card--raised">
-          <h2 className="card__title">Branch</h2>
-          <Facts
-            rows={[
-              ["Upstream", upstreamText(repo)],
-              ["HEAD", repo.headSha?.slice(0, 7) ?? "no commits yet"],
-              ["Last commit", repo.lastCommitAt ? relativeTime(repo.lastCommitAt) : "never"],
-            ]}
-          />
-        </section>
-        <section className="card card--raised repo__remotes">
-          <h2 className="card__title">Remotes</h2>
-          {repo.remote ? (
-            [repo.remote, ...repo.otherRemotes].map((remote) => (
-              <RemoteFacts key={remote.name} remote={remote} />
-            ))
-          ) : (
-            <p className="muted">This repo lives only on this PC.</p>
-          )}
-        </section>
+    <header className="repo__header">
+      <div className="repo__heading selectable">
+        <h1 className="page-title">{repo.name}</h1>
+        <p className="mono muted">{repo.path}</p>
+        <p className="mono muted">{tracking(repo)}</p>
       </div>
-      <p className="muted repo__soon">Commit history and committing arrive in the next phase.</p>
-    </div>
+      <div className="repo__chips">
+        <span className="pill mono">{repo.branch ?? (repo.detached ? "detached" : "unknown")}</span>
+        <span className={`pill ${PILL_CLASS[repo.status]}`}>{repoNote(repo)}</span>
+      </div>
+    </header>
+  );
+}
+
+function ChangesCard({ repo }: { repo: Repo }) {
+  const go = useRouter((s) => s.go);
+  const changes = useDetail((s) => s.changes);
+
+  return (
+    <section className="card card--raised repo__changes">
+      <header>
+        <h2 className="card__title">Changes</h2>
+        {changes && <span className="mono muted">{plural(changes.files.length, "file")}</span>}
+      </header>
+      {!changes ? (
+        <p className="muted" role="status">
+          Looking for changes
+        </p>
+      ) : changes.files.length === 0 ? (
+        <p className="muted">Nothing to commit. Everything is saved in git.</p>
+      ) : (
+        <>
+          <ChangedFiles
+            files={changes.files}
+            onSelect={(file) => go({ screen: "changes", repoId: repo.id, path: file.path })}
+          />
+          <CommitBox key={repo.id} changes={changes} />
+        </>
+      )}
+    </section>
   );
 }
 
@@ -134,6 +77,7 @@ export function RepoDetail({ repoId }: { repoId: string }) {
   const go = useRouter((s) => s.go);
   const repos = useRepos((s) => s.repos);
   const repo = repos.find((item) => item.id === repoId);
+  const dirty = useDetail((s) => (s.changes?.files.length ?? 0) > 0);
 
   return (
     <>
@@ -141,21 +85,22 @@ export function RepoDetail({ repoId }: { repoId: string }) {
       <div className="repo">
         {repo ? (
           <>
-            <header className="repo__header">
-              <div className="repo__heading">
-                <h1 className="page-title">{repo.name}</h1>
-                <p className="mono muted selectable">{repo.path}</p>
+            <Header repo={repo} />
+            <div className="repo__body">
+              {repo.problem && (
+                <div className="notice notice--error" role="alert">
+                  <span className="selectable">{repo.problem}</span>
+                </div>
+              )}
+              <DetailNotices />
+              <div className="repo__columns">
+                <section className="repo__history">
+                  <h2 className="section-label">History</h2>
+                  <History repo={repo} selectedId={dirty ? UNCOMMITTED : undefined} />
+                </section>
+                <ChangesCard repo={repo} />
               </div>
-              <div className="repo__chips">
-                <span className="pill mono">
-                  {repo.branch ?? (repo.detached ? "detached" : "unknown")}
-                </span>
-                <span className={`pill ${PILL_CLASS[repo.status]}`}>
-                  {repoNote(repo)}
-                </span>
-              </div>
-            </header>
-            <Overview repo={repo} />
+            </div>
           </>
         ) : (
           <div className="repo__body">

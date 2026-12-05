@@ -25,6 +25,12 @@ function crumbsFor(route: Route, repos: Repo[]): Crumb[] {
       return [{ label: "Burrow map" }];
     case "repo":
       return [home, { label: repoName(route.repoId) }];
+    case "changes":
+      return [
+        home,
+        { label: repoName(route.repoId), to: { screen: "repo", repoId: route.repoId } },
+        { label: "changes" },
+      ];
     case "commit":
       return [
         home,

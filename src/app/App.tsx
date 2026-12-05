@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { BurrowMap } from "../screens/BurrowMap";
+import { ChangesDetail } from "../screens/ChangesDetail";
 import { CommitDetail } from "../screens/CommitDetail";
 import { FirstRun } from "../screens/FirstRun";
 import { InitChoose } from "../screens/init/InitChoose";
@@ -7,6 +8,7 @@ import { InitDetails } from "../screens/init/InitDetails";
 import { InitDone } from "../screens/init/InitDone";
 import { RepoDetail } from "../screens/RepoDetail";
 import { Settings } from "../screens/Settings";
+import { useDetail } from "../state/detail";
 import { useRepos } from "../state/repos";
 import { useRouter, type Route } from "../state/router";
 import { TitleBar } from "./TitleBar";
@@ -28,6 +30,8 @@ function Screen({ route }: { route: Route }) {
       return <RepoDetail key={route.repoId} repoId={route.repoId} />;
     case "commit":
       return <CommitDetail key={route.sha} repoId={route.repoId} sha={route.sha} />;
+    case "changes":
+      return <ChangesDetail key={route.repoId} repoId={route.repoId} path={route.path} />;
     case "initChoose":
       return <InitChoose />;
     case "initDetails":
@@ -43,9 +47,17 @@ export function App() {
   const route = useRouter((s) => s.route);
   const boot = useRepos((s) => s.boot);
 
+  const open = useDetail((s) => s.open);
+  // Moving between the screens of one repo keeps it loaded and watched.
+  const openId = ("repoId" in route && route.repoId) || null;
+
   useEffect(() => {
     void boot();
   }, [boot]);
+
+  useEffect(() => {
+    void open(openId);
+  }, [open, openId]);
 
   return (
     <div className="app">

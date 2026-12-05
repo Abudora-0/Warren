@@ -1,0 +1,29 @@
+.commit-box {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.commit-box__more {
+  align-self: flex-start;
+  font-size: 12px;
+}
+
+.commit-box__hint {
+  font-size: 12px;
+}
+
+.commit-box__scope {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.commit-box__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

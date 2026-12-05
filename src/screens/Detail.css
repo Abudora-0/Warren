@@ -1,0 +1,127 @@
+.history-aside {
+  display: flex;
+  flex: 0 1 340px;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 240px;
+  padding: 20px 16px;
+  overflow: auto;
+  border-right: var(--border);
+  background: var(--orchid);
+}
+
+.history-aside > * {
+  flex: none;
+}
+
+.detail {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 20px 28px;
+  overflow: auto;
+}
+
+.detail__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.detail__header > div:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.detail__title {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+
+.detail__meta {
+  font-size: 13px;
+}
+
+.detail__actions {
+  display: flex;
+  flex: none;
+  gap: 10px;
+}
+
+.detail__body {
+  flex: none;
+  max-height: 140px;
+  padding: 12px 14px;
+  overflow: auto;
+  border: var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--cream);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.files {
+  display: flex;
+  flex: 1 0 220px;
+  overflow: hidden;
+  border: var(--border);
+  border-radius: var(--radius-md);
+  background: var(--white);
+}
+
+.files__side {
+  display: flex;
+  flex: 0 0 230px;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  padding: 12px 8px;
+  overflow: auto;
+  border-right: var(--border);
+  background: var(--cream);
+}
+
+.files__side > * {
+  flex: none;
+}
+
+.files__side h2 {
+  padding: 0 6px;
+}
+
+.files__side .changed__list {
+  overflow: visible;
+}
+
+.files__main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.files__bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border-bottom: var(--border);
+  font-size: 12px;
+}
+
+.files__bar .mono {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.files__bar .segmented {
+  flex: none;
+}

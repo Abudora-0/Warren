@@ -1,0 +1,59 @@
+.changed {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+}
+
+.changed__all {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 4px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.changed__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  padding: 4px;
+  overflow: auto;
+}
+
+.changed__list li {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+
+.changed__file {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+}
+
+.changed__file:hover,
+.changed__file[aria-pressed="true"] {
+  background: var(--white);
+}
+
+.changed__file .mono:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.changed__more {
+  padding: 0 4px;
+  font-size: 12px;
+}

@@ -126,9 +126,9 @@ export function Settings() {
             <h2 className="card__title">Live updates</h2>
             <SwitchRow
               title="Watch files in real time"
-              note="Arrives in the next phase."
+              note="Changes made anywhere show up within seconds."
               checked={settings.liveWatch}
-              disabled
+              onChange={(liveWatch) => void update({ liveWatch })}
             />
             <SwitchRow
               title="Start with Windows"

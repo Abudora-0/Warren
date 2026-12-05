@@ -6,6 +6,7 @@ export type Route =
   | { screen: "map" }
   | { screen: "repo"; repoId: string }
   | { screen: "commit"; repoId: string; sha: string }
+  | { screen: "changes"; repoId: string; path?: string }
   | { screen: "initChoose" }
   | { screen: "initDetails" }
   | { screen: "initDone" }

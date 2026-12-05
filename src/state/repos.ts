@@ -1,6 +1,15 @@
 import { create } from "zustand";
-import { api, errorMessage, onScanProgress, onScanRepo, pickFolder } from "../lib/ipc";
+import {
+  api,
+  errorMessage,
+  onRepoRemoved,
+  onRepoUpdated,
+  onScanProgress,
+  onScanRepo,
+  pickFolder,
+} from "../lib/ipc";
 import type { GitInfo, Repo, ScanProgress } from "../model";
+import { useDetail } from "./detail";
 import { useRouter } from "./router";
 import { useSettings } from "./settings";
 
@@ -42,6 +51,10 @@ export const useRepos = create<RepoState>((set, get) => {
     set((s) => ({ repos: merge(s.repos, updates) }));
   };
 
+  const queue = (repo: Repo) => {
+    if (queued.push(repo) === 1) setTimeout(flush, FLUSH_MS);
+  };
+
   const attempt = async (work: () => Promise<void>) => {
     try {
       await work();
@@ -66,8 +79,14 @@ export const useRepos = create<RepoState>((set, get) => {
       const { go } = useRouter.getState();
 
       await attempt(async () => {
-        await onScanRepo((repo) => {
-          if (queued.push(repo) === 1) setTimeout(flush, FLUSH_MS);
+        await onScanRepo(queue);
+        await onRepoUpdated((repo) => {
+          queue(repo);
+          useDetail.getState().repoChanged(repo);
+        });
+        await onRepoRemoved((id) => {
+          queued = queued.filter((repo) => repo.id !== id);
+          set((s) => ({ repos: s.repos.filter((repo) => repo.id !== id) }));
         });
         await onScanProgress((progress) => set({ progress }));
         await useSettings.getState().load();

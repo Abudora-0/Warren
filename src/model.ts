@@ -1,45 +1,23 @@
-// Types owned by Rust are generated into ./bindings by `pnpm test:rust`.
+// Types owned by Rust. `pnpm test:rust` regenerates ./bindings.
 export type { BranchName } from "./bindings/BranchName";
+export type { ChangedFile } from "./bindings/ChangedFile";
+export type { Changes } from "./bindings/Changes";
+export type { Commit } from "./bindings/Commit";
+export type { CommitDetails } from "./bindings/CommitDetails";
+export type { CommitFile } from "./bindings/CommitFile";
+export type { Diff } from "./bindings/Diff";
+export type { DiffLine } from "./bindings/DiffLine";
+export type { DiffSpec } from "./bindings/DiffSpec";
 export type { DirtyCounts } from "./bindings/DirtyCounts";
+export type { FileStatus } from "./bindings/FileStatus";
 export type { GitInfo } from "./bindings/GitInfo";
+export type { History } from "./bindings/History";
+export type { Hunk } from "./bindings/Hunk";
+export type { Identity } from "./bindings/Identity";
+export type { LineKind } from "./bindings/LineKind";
 export type { Remote } from "./bindings/Remote";
 export type { Repo } from "./bindings/Repo";
 export type { RepoStatus } from "./bindings/RepoStatus";
 export type { ScanProgress } from "./bindings/ScanProgress";
 export type { ScanSummary } from "./bindings/ScanSummary";
 export type { Settings } from "./bindings/Settings";
-
-// Hand-written until history and diffs move to Rust.
-
-export interface Commit {
-  sha: string;
-  short: string;
-  subject: string;
-  body: string;
-  authorName: string;
-  authorEmail: string;
-  authoredAt: number;
-  parents: string[];
-  pushed: boolean;
-}
-
-export type FileStatus = "M" | "A" | "D" | "R" | "U" | "?";
-
-export interface FileChange {
-  path: string;
-  oldPath?: string;
-  status: FileStatus;
-  staged: boolean;
-}
-
-export interface DiffLine {
-  kind: "add" | "del" | "ctx";
-  oldNo: number | null;
-  newNo: number | null;
-  text: string;
-}
-
-export interface Hunk {
-  header: string;
-  lines: DiffLine[];
-}

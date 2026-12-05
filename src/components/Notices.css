@@ -19,3 +19,10 @@
 .notice--error {
   background: var(--diff-del-bg);
 }
+
+/* Hook output can run to many lines. */
+.notice span.notice__long {
+  max-height: 120px;
+  overflow: auto;
+  white-space: pre-wrap;
+}

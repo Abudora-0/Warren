@@ -1,7 +1,19 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
-import type { GitInfo, Repo, ScanProgress, ScanSummary, Settings } from "../model";
+import type {
+  Changes,
+  CommitDetails,
+  Diff,
+  DiffSpec,
+  GitInfo,
+  History,
+  Identity,
+  Repo,
+  ScanProgress,
+  ScanSummary,
+  Settings,
+} from "../model";
 
 export const api = {
   listRepos: () => invoke<Repo[]>("list_repos"),
@@ -10,6 +22,21 @@ export const api = {
   addRoot: (path: string) => invoke<string[]>("add_root", { path }),
   removeRoot: (path: string) => invoke<string[]>("remove_root", { path }),
   scanRoots: () => invoke<ScanSummary>("scan_roots"),
+  refreshRepo: (id: string) => invoke<Repo | null>("refresh_repo", { id }),
+  watchRepo: (id: string | null) => invoke<void>("watch_repo", { id }),
+  getHistory: (id: string, skip: number, limit: number) =>
+    invoke<History>("get_history", { id, skip, limit }),
+  getCommit: (id: string, sha: string) => invoke<CommitDetails>("get_commit", { id, sha }),
+  getDiff: (id: string, spec: DiffSpec, full: boolean) =>
+    invoke<Diff>("get_diff", { id, spec, full }),
+  getChanges: (id: string) => invoke<Changes>("get_changes", { id }),
+  stage: (id: string, paths: string[]) => invoke<void>("stage", { id, paths }),
+  unstage: (id: string, paths: string[]) => invoke<void>("unstage", { id, paths }),
+  commit: (id: string, subject: string, body: string, stageAll: boolean) =>
+    invoke<string>("commit", { id, subject, body, stageAll }),
+  getIdentity: (id: string) => invoke<Identity>("get_identity", { id }),
+  setIdentity: (id: string, name: string, email: string, global: boolean) =>
+    invoke<void>("set_identity", { id, name, email, global }),
   getSettings: () => invoke<Settings>("get_settings"),
   setSettings: (settings: Settings) => invoke<void>("set_settings", { settings }),
   detectGit: () => invoke<GitInfo>("detect_git"),
@@ -22,6 +49,12 @@ export const onScanRepo = (handler: (repo: Repo) => void) =>
 export const onScanProgress = (handler: (progress: ScanProgress) => void) =>
   listen<ScanProgress>("scan:progress", (event) => handler(event.payload));
 
+export const onRepoUpdated = (handler: (repo: Repo) => void) =>
+  listen<Repo>("repo:updated", (event) => handler(event.payload));
+
+export const onRepoRemoved = (handler: (id: string) => void) =>
+  listen<string>("repo:removed", (event) => handler(event.payload));
+
 export const pickFolder = () => open({ directory: true, title: "Choose a folder to watch" });
 
 export const pickGitExecutable = () =>
@@ -31,4 +64,9 @@ export const pickGitExecutable = () =>
 export function errorMessage(error: unknown): string {
   if (typeof error === "object" && error && "message" in error) return String(error.message);
   return String(error);
+}
+
+export function errorKind(error: unknown): string {
+  if (typeof error === "object" && error && "kind" in error) return String(error.kind);
+  return "";
 }
