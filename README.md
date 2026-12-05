@@ -6,7 +6,7 @@ A local-first Windows app that finds every git repo on your PC, shows its state 
 
 ## Status
 
-Phases 1 to 3 of 6 are done. Warren finds the repos in your watched folders, shows their history and diffs, stages and commits, and updates as files change. Init and message editing are not wired up yet.
+Phases 1 to 4 of 6 are done. Warren finds the repos in your watched folders, shows their history and diffs, stages and commits, updates as files change, and turns plain folders into repos. Message editing is not wired up yet.
 
 - Spec and build order: [docs/SPEC.md](docs/SPEC.md)
 - Choices made along the way: [docs/DECISIONS.md](docs/DECISIONS.md)

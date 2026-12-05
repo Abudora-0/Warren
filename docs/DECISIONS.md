@@ -45,3 +45,16 @@ Choices made where the spec and the design canvas leave a gap or differ.
 - **Repo detail** follows the canvas: history and a changes card. Upstream and remotes sit in the header. Diffs of uncommitted work have their own view, opened from a file or the timeline.
 - **Edit message** is shown disabled until message editing arrives.
 
+
+## Phase 4: init
+
+- **Checking changes nothing.** What the first commit would hold is worked out with a throwaway git folder in the temp folder, so nested ignore files count and nothing is written into the chosen folder.
+- **Refused folders.** Whole drives, anything holding the user profile, Windows itself, the program and app data folders, and anything inside `.git`.
+- **A Continue button** was added to the folder check card. The canvas jumps straight from browsing to details, which would skip past the results.
+- **Existing files.** A `.gitignore` is kept by default, or the template is added to the end. A README of any kind is left alone: appending to it is not offered, as there is nothing sensible to add.
+- **Templates** all keep `.env` files out except "None", which only lists the files Windows scatters around.
+- **Only steps that will run are listed.**
+- **Identity** is checked after `git init` and before any file is written. It is saved for the new repo unless "every repo" is ticked.
+- **Failures** undo nothing. "Try again" carries on in the same folder. "Remove .git" is offered only for a `.git` that Warren made since it started and that holds no commits.
+- **Repos a scan would not reach** (outside the watched folders, too deep, or inside another repo) are added as watched folders, otherwise the next scan would drop them.
+- **Dropping** a folder works anywhere on the choose screen.
