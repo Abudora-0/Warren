@@ -9,6 +9,10 @@ import type {
   GitInfo,
   History,
   Identity,
+  InitCheck,
+  InitOptions,
+  InitPlan,
+  InitReport,
   Repo,
   ScanProgress,
   ScanSummary,
@@ -37,6 +41,13 @@ export const api = {
   getIdentity: (id: string) => invoke<Identity>("get_identity", { id }),
   setIdentity: (id: string, name: string, email: string, global: boolean) =>
     invoke<void>("set_identity", { id, name, email, global }),
+  initCheck: (path: string) => invoke<InitCheck>("init_check", { path }),
+  previewInit: (path: string, options: InitOptions) =>
+    invoke<InitPlan>("preview_init", { path, options }),
+  initRepo: (path: string, options: InitOptions) =>
+    invoke<InitReport>("init_repo", { path, options }),
+  removeGit: (path: string) => invoke<void>("remove_git", { path }),
+  openFolder: (path: string) => invoke<Repo>("open_folder", { path }),
   getSettings: () => invoke<Settings>("get_settings"),
   setSettings: (settings: Settings) => invoke<void>("set_settings", { settings }),
   detectGit: () => invoke<GitInfo>("detect_git"),
@@ -55,7 +66,8 @@ export const onRepoUpdated = (handler: (repo: Repo) => void) =>
 export const onRepoRemoved = (handler: (id: string) => void) =>
   listen<string>("repo:removed", (event) => handler(event.payload));
 
-export const pickFolder = () => open({ directory: true, title: "Choose a folder to watch" });
+export const pickFolder = (title = "Choose a folder to watch") =>
+  open({ directory: true, title });
 
 export const pickGitExecutable = () =>
   open({ title: "Find git.exe", filters: [{ name: "Git", extensions: ["exe"] }] });

@@ -1,26 +1,31 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { api } from "../lib/ipc";
-import { useDetail } from "../state/detail";
+import type { Identity, NewIdentity } from "../model";
+import "./CommitBox.css";
+
+interface Props {
+  /** What git already knows, if anything. */
+  known?: Identity | null;
+  busy: boolean;
+  submitLabel?: string;
+  onSave: (identity: NewIdentity) => void;
+  onCancel: () => void;
+}
 
 /** Shown when git has no name or email to put on a commit. */
-export function IdentityForm() {
-  const { repoId, busy, saveIdentity, dismiss } = useDetail();
+export function IdentityForm({ known, busy, submitLabel = "Save and commit", onSave, onCancel }: Props) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [global, setGlobal] = useState(false);
 
   // One of the two may already be set.
   useEffect(() => {
-    if (!repoId) return;
-    void api.getIdentity(repoId).then((identity) => {
-      setName((current) => current || (identity.name ?? ""));
-      setEmail((current) => current || (identity.email ?? ""));
-    });
-  }, [repoId]);
+    setName((current) => current || (known?.name ?? ""));
+    setEmail((current) => current || (known?.email ?? ""));
+  }, [known]);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    void saveIdentity(name, email, global);
+    onSave({ name, email, global });
   };
 
   return (
@@ -53,7 +58,7 @@ export function IdentityForm() {
         Use for every repo on this PC
       </label>
       <div className="commit-box__actions">
-        <button type="button" className="btn" onClick={dismiss}>
+        <button type="button" className="btn" onClick={onCancel}>
           Cancel
         </button>
         <button
@@ -61,7 +66,7 @@ export function IdentityForm() {
           className="btn btn--primary"
           disabled={busy || !name.trim() || !email.trim()}
         >
-          Save and commit
+          {submitLabel}
         </button>
       </div>
     </form>

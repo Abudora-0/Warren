@@ -3,6 +3,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Fragment } from "react";
 import { Logo } from "../components/Logo";
 import type { Repo } from "../model";
+import { useInit } from "../state/init";
 import { useRepos } from "../state/repos";
 import { useRouter, type Route } from "../state/router";
 import "./TitleBar.css";
@@ -12,7 +13,7 @@ interface Crumb {
   to?: Route;
 }
 
-function crumbsFor(route: Route, repos: Repo[]): Crumb[] {
+function crumbsFor(route: Route, repos: Repo[], initDone: boolean): Crumb[] {
   const repoName = (id: string) => repos.find((repo) => repo.id === id)?.name ?? "Repo";
   const home: Crumb = { label: "Burrow map", to: { screen: "map" } };
 
@@ -41,7 +42,9 @@ function crumbsFor(route: Route, repos: Repo[]): Crumb[] {
     case "initDetails":
       return [{ label: "Cancel", to: { screen: "map" } }];
     case "initDone":
-      return [{ label: "Init complete" }];
+      return initDone
+        ? [{ label: "Init complete" }]
+        : [{ label: "Close", to: { screen: "map" } }];
     case "settings":
       return [{ label: "Settings" }];
   }
@@ -76,7 +79,8 @@ export function TitleBar() {
   const route = useRouter((s) => s.route);
   const go = useRouter((s) => s.go);
   const repos = useRepos((s) => s.repos);
-  const crumbs = crumbsFor(route, repos);
+  const initDone = useInit((s) => Boolean(s.report?.commit));
+  const crumbs = crumbsFor(route, repos, initDone);
 
   return (
     <header className="titlebar" data-tauri-drag-region>

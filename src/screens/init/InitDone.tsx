@@ -1,44 +1,131 @@
+import { useState } from "react";
 import { DigInButton } from "../../app/Sidebar";
-import { initTarget } from "../../mock/data";
-import { initSteps, useInit } from "../../state/init";
+import { IdentityForm } from "../../components/IdentityForm";
+import type { InitReport } from "../../model";
+import { useInit } from "../../state/init";
 import { useRouter } from "../../state/router";
 import { InitLayout } from "./InitLayout";
 
-export function InitDone() {
-  const go = useRouter((s) => s.go);
-  const options = useInit();
-  const steps = initSteps(options);
+const STATE_LABEL = { done: "Done", failed: "Failed", pending: "Not run" } as const;
 
+function Steps({ report }: { report: InitReport }) {
   return (
-    <InitLayout step={3}>
-      <header className="init__intro">
-        <h1>{initTarget.name} is now a repo.</h1>
-        <p className="muted">Initialised on {options.branch} with one commit. It is in your burrow map.</p>
-      </header>
-      <ol className="card card--raised done-steps">
-        {steps.map((step, index) => (
-          <li key={step.command}>
-            <span className="done-steps__node" data-last={index === steps.length - 1} aria-hidden="true" />
+    <ol className="card card--raised done-steps">
+      {report.steps.map((step, index) => {
+        const last = index === report.steps.length - 1;
+        return (
+          <li key={step.command} data-state={step.state}>
+            <span
+              className="done-steps__node"
+              data-last={last}
+              role="img"
+              aria-label={STATE_LABEL[step.state]}
+            />
             <span className="done-steps__title">{step.title}</span>
             <span className="mono muted selectable">
               {step.command}
-              {index === steps.length - 1 && ` (${initTarget.firstCommit})`}
+              {last && report.commit && ` (${report.commit})`}
             </span>
           </li>
-        ))}
-      </ol>
+        );
+      })}
+    </ol>
+  );
+}
+
+function ConfirmRemove({ onKeep }: { onKeep: () => void }) {
+  const { busy, removeGit } = useInit();
+
+  return (
+    <div className="notice notice--error init__confirm" role="alertdialog" aria-label="Remove .git">
+      <span>Delete the .git folder Warren just made? Your files stay where they are.</span>
+      <button className="btn" onClick={onKeep}>
+        Keep it
+      </button>
+      <button className="btn btn--primary" disabled={busy} onClick={() => void removeGit()}>
+        Yes, remove it
+      </button>
+    </div>
+  );
+}
+
+export function InitDone() {
+  const go = useRouter((s) => s.go);
+  const { check, options, report, removed, busy, error, run, retry } = useInit();
+  const [askIdentity, setAskIdentity] = useState(true);
+  const [confirming, setConfirming] = useState(false);
+
+  if (!check || !report) {
+    return (
+      <InitLayout step={1}>
+        <DigInButton label="Choose a folder" className="btn--lg" />
+      </InitLayout>
+    );
+  }
+
+  const { repoId, commit } = report;
+  const needsIdentity = report.identityMissing && !removed && askIdentity;
+  return (
+    <InitLayout step={3}>
+      <header className="init__intro">
+        <h1>{commit ? `${check.name} is now a repo.` : "Warren stopped partway."}</h1>
+        <p className="muted">
+          {commit
+            ? `Initialised on ${options.branch} with one commit.${repoId ? " It is in your burrow map." : ""}`
+            : "The steps already done are still in place. Nothing was undone."}
+        </p>
+      </header>
+      {/* The identity form explains itself, so it replaces that error. */}
+      {(error || (report.error && !needsIdentity)) && (
+        <div className="notice notice--error init__error" role="alert">
+          <span className="notice__long selectable">{error ?? report.error}</span>
+        </div>
+      )}
+      {needsIdentity && (
+        <div className="card card--raised init__identity">
+          <IdentityForm
+            busy={busy}
+            submitLabel="Save and finish"
+            onSave={(identity) => void run(identity)}
+            onCancel={() => setAskIdentity(false)}
+          />
+        </div>
+      )}
+      {removed && (
+        <p className="notice" role="status">
+          The .git folder is gone. Any .gitignore or README written above is still there.
+        </p>
+      )}
+      <Steps report={report} />
+      {confirming && report.removable && <ConfirmRemove onKeep={() => setConfirming(false)} />}
       <div className="init__actions">
-        <button
-          className="btn btn--primary btn--lg"
-          // Opens the new repo once init really creates one.
-          onClick={() => go({ screen: "map" })}
-        >
-          Open {initTarget.name}
-        </button>
-        <button className="btn btn--lg" onClick={() => go({ screen: "map" })}>
-          Back to burrow map
-        </button>
-        <DigInButton label="Init another folder" className="btn--lg" />
+        {commit ? (
+          <>
+            {repoId && (
+              <button className="btn btn--primary btn--lg" onClick={() => go({ screen: "repo", repoId })}>
+                Open {check.name}
+              </button>
+            )}
+            <button className="btn btn--lg" onClick={() => go({ screen: "map" })}>
+              Back to burrow map
+            </button>
+            <DigInButton label="Init another folder" className="btn--lg" />
+          </>
+        ) : (
+          <>
+            <button className="btn btn--primary btn--lg" disabled={busy} onClick={() => void retry()}>
+              {removed ? "Start again" : "Try again"}
+            </button>
+            {report.removable && !confirming && (
+              <button className="btn btn--lg" onClick={() => setConfirming(true)}>
+                Remove .git
+              </button>
+            )}
+            <button className="btn btn--lg" onClick={() => go({ screen: "map" })}>
+              Back to burrow map
+            </button>
+          </>
+        )}
       </div>
     </InitLayout>
   );

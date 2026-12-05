@@ -24,7 +24,6 @@ export function InitLayout({ step, children }: { step: 1 | 2 | 3; children: Reac
           );
         })}
       </ol>
-      <span className="pill pill--quiet">Preview with a sample folder. Nothing is run yet.</span>
       {children}
     </div>
   );

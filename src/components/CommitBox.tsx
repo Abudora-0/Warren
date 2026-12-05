@@ -1,9 +1,28 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { plural } from "../lib/format";
-import type { Changes } from "../model";
+import { api } from "../lib/ipc";
+import type { Changes, Identity } from "../model";
 import { useDetail, useDraft } from "../state/detail";
 import { IdentityForm } from "./IdentityForm";
 import "./CommitBox.css";
+
+function RepoIdentity() {
+  const { repoId, busy, saveIdentity, dismiss } = useDetail();
+  const [known, setKnown] = useState<Identity | null>(null);
+
+  useEffect(() => {
+    if (repoId) void api.getIdentity(repoId).then(setKnown);
+  }, [repoId]);
+
+  return (
+    <IdentityForm
+      known={known}
+      busy={busy}
+      onSave={({ name, email, global }) => void saveIdentity(name, email, global)}
+      onCancel={dismiss}
+    />
+  );
+}
 
 export function CommitBox({ changes }: { changes: Changes }) {
   const { busy, needsIdentity, setDraft, commit } = useDetail();
@@ -22,7 +41,7 @@ export function CommitBox({ changes }: { changes: Changes }) {
     if (!blocked && draft.subject.trim()) void commit();
   };
 
-  if (needsIdentity) return <IdentityForm />;
+  if (needsIdentity) return <RepoIdentity />;
 
   return (
     <form className="commit-box" onSubmit={submit}>

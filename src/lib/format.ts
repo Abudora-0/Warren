@@ -25,6 +25,18 @@ export function plural(count: number, word: string): string {
   return `${count} ${word}${count === 1 ? "" : "s"}`;
 }
 
+export function fileSize(bytes: number): string {
+  const units = ["bytes", "KB", "MB", "GB"];
+  let size = bytes;
+  let unit = 0;
+  while (size >= 1024 && unit < units.length - 1) {
+    size /= 1024;
+    unit++;
+  }
+  if (unit === 0) return plural(bytes, "byte");
+  return `${size < 10 ? size.toFixed(1) : Math.round(size)} ${units[unit]}`;
+}
+
 /** The one-line state shown next to every status dot. */
 export function repoNote(repo: Repo): string {
   if (repo.problem) return "Can't read";

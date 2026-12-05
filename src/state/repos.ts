@@ -29,6 +29,7 @@ interface RepoState {
   addRoot: (path: string) => Promise<void>;
   pickAndWatch: () => Promise<void>;
   removeRoot: (path: string) => Promise<void>;
+  reload: () => Promise<void>;
   checkGit: () => Promise<void>;
   clearError: () => void;
 }
@@ -128,6 +129,12 @@ export const useRepos = create<RepoState>((set, get) => {
       attempt(async () => {
         const roots = await api.removeRoot(path);
         set({ roots, repos: await api.listRepos() });
+      }),
+
+    reload: () =>
+      attempt(async () => {
+        const [roots, repos] = await Promise.all([api.listRoots(), api.listRepos()]);
+        set({ roots, repos });
       }),
 
     checkGit: () => attempt(async () => set({ git: await api.detectGit() })),
