@@ -1,0 +1,73 @@
+.first-run {
+  display: flex;
+  flex: 1;
+  align-items: safe center;
+  overflow: auto;
+}
+
+.first-run__copy {
+  display: flex;
+  flex: 0 0 640px;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 100%;
+  padding: 24px 56px;
+}
+
+.first-run__pill {
+  align-self: flex-start;
+}
+
+.first-run__copy h1 {
+  font-size: 42px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+}
+
+.first-run__lead {
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.first-run__folders {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 260px;
+  margin: 0;
+  overflow: auto;
+}
+
+.first-run__question {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.first-run__folder {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--white);
+  cursor: pointer;
+}
+
+.first-run__note {
+  margin-left: auto;
+  font-size: 12px;
+}
+
+.first-run__actions {
+  display: flex;
+  gap: 12px;
+}
+
+.first-run__art {
+  flex: 1;
+  min-width: 0;
+  max-height: min(560px, calc(100% - 64px));
+  margin-right: 40px;
+}

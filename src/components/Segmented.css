@@ -1,0 +1,29 @@
+.segmented {
+  display: inline-flex;
+  align-self: flex-start;
+  overflow: hidden;
+  border: var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.segmented button {
+  padding: 8px 18px;
+  border: 0;
+  background: var(--cream);
+  font-weight: 500;
+}
+
+.segmented button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--cream);
+  font-weight: 600;
+}
+
+.segmented button:focus-visible {
+  outline-offset: -5px;
+}
+
+.segmented--mono button {
+  font-family: var(--font-mono);
+  font-size: 13px;
+}

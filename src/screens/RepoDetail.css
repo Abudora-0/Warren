@@ -1,0 +1,154 @@
+.repo-list {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 12px;
+  width: 296px;
+  padding: 20px;
+  border-right: var(--border);
+  background: var(--orchid);
+}
+
+.repo-list__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+}
+
+.repo-list__header h2 {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.repo-list__items {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  margin: 0 -4px;
+  padding: 4px;
+  overflow: auto;
+}
+
+.repo-list__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 7px 12px;
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.repo-list__item:hover {
+  background: rgb(251 246 234 / 60%);
+}
+
+.repo-list__item[aria-current="page"] {
+  border-color: var(--ink);
+  background: var(--cream);
+}
+
+.repo-list__name {
+  display: block;
+  font-weight: 500;
+}
+
+.repo-list__note {
+  display: block;
+  font-size: 12px;
+}
+
+.note-text--inSync,
+.note-text--localOnly {
+  color: var(--ink-muted);
+}
+
+.note-text--failed {
+  color: var(--rose-dark);
+}
+
+.repo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.repo__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 28px;
+  border-bottom: var(--border);
+}
+
+.repo__chips {
+  display: flex;
+  gap: 8px;
+}
+
+.repo__body {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: 24px;
+  min-height: 0;
+  padding: 0 24px 0 28px;
+}
+
+.repo__history {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  align-self: stretch;
+  min-width: 0;
+  padding: 22px 4px 16px 0;
+  overflow: auto;
+}
+
+.changes {
+  display: flex;
+  flex: 0 1 380px;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 300px;
+  max-height: calc(100% - 44px);
+  margin-top: 22px;
+}
+
+.changes__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.changes__title {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.changes__files {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  overflow: auto;
+}
+
+.changes__files li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.changes__path {
+  font-size: 13px;
+}

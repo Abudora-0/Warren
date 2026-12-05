@@ -1,0 +1,49 @@
+.diff {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  background: var(--white);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-variant-ligatures: none;
+  line-height: 1.9;
+}
+
+.diff__body {
+  width: max-content;
+  min-width: 100%;
+  padding: 8px 0;
+}
+
+.diff__header {
+  padding: 0 12px;
+  color: var(--ink-faint);
+}
+
+.diff__line {
+  display: flex;
+}
+
+.diff__line--add {
+  background: var(--diff-add-bg);
+  color: var(--diff-add-fg);
+}
+
+.diff__line--del {
+  background: var(--diff-del-bg);
+  color: var(--diff-del-fg);
+}
+
+.diff__no {
+  flex: none;
+  width: 44px;
+  padding-right: 12px;
+  color: var(--ink-faint);
+  text-align: right;
+  user-select: none;
+}
+
+.diff__text {
+  padding-right: 12px;
+  white-space: pre;
+}

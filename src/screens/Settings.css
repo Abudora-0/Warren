@@ -1,0 +1,95 @@
+.settings {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 20px 32px;
+  overflow: auto;
+}
+
+.settings > * {
+  flex: none;
+}
+
+.settings__card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.settings__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.settings__header .btn {
+  padding: 6px 14px;
+  font-size: 13px;
+}
+
+.settings__roots {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.settings__roots li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border: var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--white);
+}
+
+.settings__roots .mono {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.settings__count {
+  margin-left: auto;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.settings__columns {
+  display: flex;
+  gap: 20px;
+}
+
+.settings__columns > * {
+  flex: 1;
+  min-width: 0;
+}
+
+.settings__git {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.settings__path {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px;
+  overflow-wrap: anywhere;
+  border: var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--white);
+}
+
+.settings textarea.mono {
+  font-size: 12px;
+}
+
+.settings__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  font-size: 12px;
+}

@@ -1,0 +1,209 @@
+import { useState } from "react";
+import { Sidebar } from "../app/Sidebar";
+import { Segmented } from "../components/Segmented";
+import { StatusDot } from "../components/StatusDot";
+import { isActive, plural, relativeTime, repoNote } from "../lib/format";
+import { repos, SELF_OWNER } from "../mock/data";
+import type { Repo, RepoStatus } from "../model";
+import { useRouter } from "../state/router";
+import "./BurrowMap.css";
+
+type View = "map" | "list";
+type Filter = "all" | "needsAttention" | "failed";
+
+const VIEWS = [
+  { value: "map", label: "Map" },
+  { value: "list", label: "List" },
+] as const;
+
+const FILTERS: { value: Filter; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "needsAttention", label: "Needs attention" },
+  { value: "failed", label: "Failed" },
+];
+
+const LEGEND: { status: RepoStatus; label: string }[] = [
+  { status: "inSync", label: "In sync" },
+  { status: "needsAttention", label: "Needs attention" },
+  { status: "failed", label: "Failed" },
+  { status: "localOnly", label: "Local only" },
+];
+
+const ROW_SIZE = 4;
+const NO_REMOTE = "No remote";
+
+const matches = (repo: Repo, filter: Filter) => filter === "all" || repo.status === filter;
+
+function groupByOwner(list: Repo[]) {
+  const groups = new Map<string, Repo[]>();
+  for (const repo of list) {
+    const owner = repo.remote?.owner ?? NO_REMOTE;
+    groups.set(owner, [...(groups.get(owner) ?? []), repo]);
+  }
+  const rank = (owner: string) => (owner === SELF_OWNER ? 0 : owner === NO_REMOTE ? 2 : 1);
+  return [...groups]
+    .sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
+    .map(([owner, members]) => ({
+      owner,
+      title: owner === SELF_OWNER ? `@${owner}` : owner,
+      members,
+    }));
+}
+
+function chunk<T>(list: T[], size: number): T[][] {
+  return Array.from({ length: Math.ceil(list.length / size) }, (_, i) =>
+    list.slice(i * size, (i + 1) * size),
+  );
+}
+
+function MapView({ list, onOpen }: { list: Repo[]; onOpen: (repo: Repo) => void }) {
+  return (
+    <div className="burrow-groups">
+      {groupByOwner(list).map(({ owner, title, members }) => (
+        <section key={owner} className="card burrow-group">
+          <header className="burrow-group__header">
+            <h2 className="card__title">{title}</h2>
+            <span className="mono muted">{plural(members.length, "repo")}</span>
+          </header>
+          {chunk(members, ROW_SIZE).map((row) => (
+            <ul key={row[0].id} className="tunnel">
+              {row.map((repo) => (
+                <li key={repo.id}>
+                  <button className="chamber" title={repo.path} onClick={() => onOpen(repo)}>
+                    <span className="chamber__slot" aria-hidden="true">
+                      <span
+                        className={`chamber__circle status-fill--${repo.status}`}
+                        data-active={isActive(repo)}
+                      />
+                    </span>
+                    <span className="chamber__name">{repo.name}</span>
+                    <span className={`chamber__note note--${repo.status}`}>{repoNote(repo)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ))}
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function ListView({ list, onOpen }: { list: Repo[]; onOpen: (repo: Repo) => void }) {
+  return (
+    <div className="card repo-table">
+      <table>
+        <thead>
+          <tr>
+            <th>Repo</th>
+            <th>Status</th>
+            <th>Branch</th>
+            <th>Remote</th>
+            <th>Last commit</th>
+          </tr>
+        </thead>
+        <tbody>
+          {list.map((repo) => (
+            <tr key={repo.id} onClick={() => onOpen(repo)}>
+              <td>
+                <button className="repo-table__name" title={repo.path}>
+                  <StatusDot status={repo.status} size={12} />
+                  {repo.name}
+                </button>
+              </td>
+              <td className={`note--${repo.status}`}>{repoNote(repo)}</td>
+              <td className="mono">{repo.branch ?? "detached"}</td>
+              <td className="mono">{repo.remote?.owner ?? "none"}</td>
+              <td className="muted">{repo.lastCommitAt ? relativeTime(repo.lastCommitAt) : "never"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export function BurrowMap() {
+  const go = useRouter((s) => s.go);
+  const [view, setView] = useState<View>("map");
+  const [filter, setFilter] = useState<Filter>("all");
+  const [query, setQuery] = useState("");
+
+  const needle = query.trim().toLowerCase();
+  const visible = repos.filter(
+    (repo) => matches(repo, filter) && repo.name.toLowerCase().includes(needle),
+  );
+  const open = (repo: Repo) => go({ screen: "repo", repoId: repo.id });
+
+  return (
+    <>
+      <Sidebar showFolders />
+      <div className="burrow">
+        <header className="burrow__header">
+          <div>
+            <h1 className="page-title">Burrow map</h1>
+            <p className="muted burrow__count">
+              {plural(repos.length, "repo")} in {plural(groupByOwner(repos).length, "place")}
+            </p>
+          </div>
+          <div className="burrow__tools">
+            <input
+              type="search"
+              className="input burrow__search"
+              aria-label="Search repos"
+              placeholder="Search repos"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            <Segmented label="View" options={VIEWS} value={view} onChange={setView} />
+          </div>
+        </header>
+
+        <div className="burrow__filters" role="group" aria-label="Filter">
+          {FILTERS.map(({ value, label }) => (
+            <button
+              key={value}
+              className="pill"
+              aria-pressed={filter === value}
+              onClick={() => setFilter(value)}
+            >
+              {label} {repos.filter((repo) => matches(repo, value)).length}
+            </button>
+          ))}
+        </div>
+
+        <div className="burrow__content">
+          {visible.length === 0 ? (
+            <div className="card empty-state">
+              <h2 className="card__title">Nothing down this tunnel</h2>
+              <p className="muted">No repo matches that search and filter.</p>
+              <button
+                className="btn"
+                onClick={() => {
+                  setQuery("");
+                  setFilter("all");
+                }}
+              >
+                Show all repos
+              </button>
+            </div>
+          ) : view === "map" ? (
+            <MapView list={visible} onOpen={open} />
+          ) : (
+            <ListView list={visible} onOpen={open} />
+          )}
+        </div>
+
+        <footer className="legend muted">
+          {LEGEND.map(({ status, label }) => (
+            <span key={status} className="legend__item">
+              <StatusDot status={status} size={12} />
+              {label}
+            </span>
+          ))}
+          <span className="legend__hint">Tunnels connect repos that live in the same place.</span>
+        </footer>
+      </div>
+    </>
+  );
+}

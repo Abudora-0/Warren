@@ -1,0 +1,267 @@
+.init {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  padding: 28px 24px;
+  overflow: auto;
+}
+
+.steps {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.steps__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.steps__item--current {
+  font-weight: 600;
+}
+
+.steps__item--done,
+.steps__item--todo {
+  color: var(--ink-muted);
+}
+
+.steps__number {
+  display: grid;
+  place-content: center;
+  width: 28px;
+  height: 28px;
+  border: var(--border);
+  border-radius: 50%;
+  background: var(--cream);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.steps__item--done .steps__number {
+  background: var(--pistachio);
+}
+
+.steps__item--current .steps__number {
+  background: var(--ink);
+  color: var(--cream);
+}
+
+.steps__line {
+  width: 48px;
+  height: 3px;
+  background: var(--ink);
+}
+
+.init__intro {
+  text-align: center;
+}
+
+.init__intro h1,
+.init-form h1 {
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+
+.init__columns {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 28px;
+  width: 100%;
+}
+
+.init__columns--wide {
+  max-width: 960px;
+}
+
+.init__footnote {
+  font-size: 12px;
+}
+
+.arch {
+  display: flex;
+  flex: 0 1 420px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 300px;
+  border: 3px dashed var(--ink);
+  border-radius: 24px;
+  background: var(--cream);
+  font-size: 16px;
+}
+
+.folder-check {
+  display: flex;
+  flex: 0 1 420px;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.folder-check__path {
+  padding: 10px 12px;
+  border: var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--white);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.folder-check ul {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.folder-check li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.folder-check__dot {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  border: var(--border);
+  border-radius: 50%;
+  background: var(--pistachio);
+}
+
+.folder-check__dot[data-warn="true"] {
+  background: var(--amber);
+}
+
+.folder-check__title {
+  font-weight: 500;
+}
+
+.folder-check__note {
+  font-size: 12px;
+}
+
+.init-form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field__label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.field__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.field__check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 0;
+}
+
+.init__actions {
+  display: flex;
+  gap: 12px;
+}
+
+.commands {
+  display: flex;
+  flex: 0 1 400px;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.commands ol {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: var(--border);
+}
+
+.commands li {
+  display: flex;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+
+.commands__number {
+  flex: none;
+  width: 16px;
+  color: var(--ink-faint);
+}
+
+.commands__note {
+  font-size: 12px;
+}
+
+.done-steps {
+  width: 100%;
+  max-width: 760px;
+  margin: 0;
+  padding: 20px 24px;
+}
+
+.done-steps li {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 0 14px 40px;
+}
+
+.done-steps li:last-child {
+  padding-bottom: 0;
+}
+
+.done-steps li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 20px;
+  bottom: -4px;
+  left: 11px;
+  width: 3px;
+  background: var(--ink);
+}
+
+.done-steps__node {
+  position: absolute;
+  top: 0;
+  left: 2px;
+  width: 21px;
+  height: 21px;
+  border: var(--border);
+  border-radius: 50%;
+  background: var(--pistachio);
+}
+
+.done-steps__node[data-last="true"] {
+  background: var(--butter);
+}
+
+.done-steps__title {
+  font-weight: 500;
+}

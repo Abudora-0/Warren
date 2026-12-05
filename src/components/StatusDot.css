@@ -1,0 +1,22 @@
+.status-dot {
+  display: inline-block;
+  flex: none;
+  border: var(--border);
+  border-radius: 50%;
+}
+
+.status-fill--inSync {
+  background: var(--pistachio);
+}
+
+.status-fill--needsAttention {
+  background: var(--cream);
+}
+
+.status-fill--failed {
+  background: var(--rose);
+}
+
+.status-fill--localOnly {
+  background: var(--orchid);
+}
