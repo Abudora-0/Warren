@@ -72,3 +72,16 @@ Choices made where the spec and the design canvas leave a gap or differ.
 - **Pushing** after a rewrite is left to you.
 - **Trailer patterns** match whole lines, ignoring case, with `*` for any text. The subject is never flagged. The defaults lean on tool addresses, so people such as Claude Dupont or Devin Raider are left alone. Patterns already saved in Settings are not replaced.
 - **"Warn before rewriting history"** asks once more before rewording unpushed commits. Pushed ones always need the checkboxes.
+
+## Phase 6: polish
+
+- **One switch for the tray.** "Start with Windows" adds the sign-in entry and the tray icon. While it is on, closing the window hides it, and Quit is in the tray menu. While it is off, closing quits as before.
+- **Sign-in entry** is a value under the user's `Run` key, written with `reg.exe` so no registry package is needed. It is rewritten at each launch while the switch is on, in case the program moved. `WARREN_RUN_KEY` points it elsewhere for testing, and the unit test uses a temporary key of its own.
+- **Watching continues in the tray**, the same as with the window open. "Watch files in real time" turns it off.
+- **One instance.** `tauri-plugin-single-instance` was added, agreed beforehand. Opening Warren again brings back the running window.
+- **Escape** goes up one level. It does nothing while typing in a field or while an init is running, and it never throws away an edited commit message.
+- **Arrow keys only move focus** in lists. Enter opens.
+- **F5 and Ctrl+R rescan** instead of reloading the page.
+- **Frontend tests** cover StatusDot, Timeline and DiffView with Vitest, Testing Library and jsdom, agreed beforehand. The end to end path is checked by hand against throwaway repos, and no Playwright suite is committed.
+- **Installer** is NSIS for the current user. It fetches the WebView2 runtime only if the PC does not have it. Uninstalling also removes the sign-in entry. It is not code signed, so Windows SmartScreen will warn.
+- **App icons** from the earlier phases already held every size from 16 to 256 px.

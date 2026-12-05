@@ -6,7 +6,7 @@ A local-first Windows app that finds every git repo on your PC, shows its state 
 
 ## Status
 
-Phases 1 to 5 of 6 are done. Warren finds the repos in your watched folders, shows their history and diffs, stages and commits, updates as files change, turns plain folders into repos, and rewords commit messages with a backup and undo. Polish and the installer are still to come.
+All six phases of v1 are built. Warren finds the repos in your watched folders, shows their history and diffs, stages and commits, updates as files change, turns plain folders into repos, rewords commit messages with a backup and undo, and can wait in the tray. GitHub sign-in and publishing are planned for v1.1.
 
 - Spec and build order: [docs/SPEC.md](docs/SPEC.md)
 - Choices made along the way: [docs/DECISIONS.md](docs/DECISIONS.md)
@@ -28,6 +28,18 @@ pnpm test:rust
 ```
 
 Tests use throwaway repos in the system temp folder. They also regenerate the TypeScript types in `src/bindings`.
+
+Run the frontend tests:
+
+```powershell
+pnpm test
+```
+
+Build the installer, which lands in `src-tauri/target/release/bundle/nsis`:
+
+```powershell
+pnpm tauri build
+```
 
 The Rust build folder grows over time. To empty it:
 
