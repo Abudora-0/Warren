@@ -1,0 +1,152 @@
+//! SQLite cache of watched folders, repos and settings.
+
+use std::fs;
+use std::path::Path;
+use std::sync::{Mutex, MutexGuard};
+
+use rusqlite::{params, Connection, OptionalExtension};
+
+use crate::error::{Result, WarrenError};
+use crate::model::{Repo, Settings};
+
+const SCHEMA: &str = "
+CREATE TABLE IF NOT EXISTS roots (path TEXT PRIMARY KEY COLLATE NOCASE, added_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS repos (id TEXT PRIMARY KEY, data TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS settings (id INTEGER PRIMARY KEY CHECK (id = 0), data TEXT NOT NULL);
+";
+
+pub struct Store {
+    connection: Mutex<Connection>,
+}
+
+impl Store {
+    pub fn open(folder: &Path) -> Result<Self> {
+        fs::create_dir_all(folder)?;
+        let connection = Connection::open(folder.join("warren.db"))?;
+        connection.execute_batch(SCHEMA)?;
+        Ok(Self {
+            connection: Mutex::new(connection),
+        })
+    }
+
+    fn lock(&self) -> MutexGuard<'_, Connection> {
+        // A panic elsewhere leaves SQLite itself consistent.
+        self.connection
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    pub fn roots(&self) -> Result<Vec<String>> {
+        let connection = self.lock();
+        let mut query = connection.prepare("SELECT path FROM roots ORDER BY added_at, rowid")?;
+        let rows = query.query_map([], |row| row.get(0))?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    pub fn add_root(&self, path: &str) -> Result<()> {
+        self.lock().execute(
+            "INSERT OR IGNORE INTO roots (path, added_at) VALUES (?1, unixepoch())",
+            params![path],
+        )?;
+        Ok(())
+    }
+
+    pub fn remove_root(&self, path: &str) -> Result<()> {
+        self.lock()
+            .execute("DELETE FROM roots WHERE path = ?1", params![path])?;
+        Ok(())
+    }
+
+    pub fn repos(&self) -> Result<Vec<Repo>> {
+        let connection = self.lock();
+        let mut query = connection.prepare("SELECT data FROM repos")?;
+        let rows = query.query_map([], |row| row.get::<_, String>(0))?;
+        let mut repos: Vec<Repo> = rows
+            .collect::<rusqlite::Result<Vec<_>>>()?
+            .iter()
+            // Rows from an older version are dropped; the next scan restores them.
+            .filter_map(|data| serde_json::from_str(data).ok())
+            .collect();
+        repos.sort_by_cached_key(|repo| (repo.name.to_lowercase(), repo.path.to_lowercase()));
+        Ok(repos)
+    }
+
+    pub fn save_repo(&self, repo: &Repo) -> Result<()> {
+        self.lock().execute(
+            "INSERT OR REPLACE INTO repos (id, data) VALUES (?1, ?2)",
+            params![repo.id, to_json(repo)?],
+        )?;
+        Ok(())
+    }
+
+    pub fn remove_repos(&self, ids: &[&str]) -> Result<()> {
+        let mut connection = self.lock();
+        let transaction = connection.transaction()?;
+        for id in ids {
+            transaction.execute("DELETE FROM repos WHERE id = ?1", params![id])?;
+        }
+        transaction.commit()?;
+        Ok(())
+    }
+
+    pub fn settings(&self) -> Result<Settings> {
+        let data: Option<String> = self
+            .lock()
+            .query_row("SELECT data FROM settings WHERE id = 0", [], |row| {
+                row.get(0)
+            })
+            .optional()?;
+        Ok(data
+            .and_then(|data| serde_json::from_str(&data).ok())
+            .unwrap_or_default())
+    }
+
+    pub fn save_settings(&self, settings: &Settings) -> Result<()> {
+        self.lock().execute(
+            "INSERT OR REPLACE INTO settings (id, data) VALUES (0, ?1)",
+            params![to_json(settings)?],
+        )?;
+        Ok(())
+    }
+}
+
+fn to_json(value: &impl serde::Serialize) -> Result<String> {
+    serde_json::to_string(value).map_err(|error| WarrenError::Invalid(error.to_string()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::git::inspect::inspect;
+    use crate::git::runner::Git;
+    use crate::model::BranchName;
+    use crate::testing::Sandbox;
+
+    #[test]
+    fn survives_a_restart() {
+        let sandbox = Sandbox::new();
+        let data = sandbox.folder("data");
+        let repo = inspect(&Git::open(None).unwrap(), &sandbox.repo("app"));
+        {
+            let store = Store::open(Path::new(&data)).unwrap();
+            store.add_root(r"D:\Code").unwrap();
+            store.add_root(r"d:\code").unwrap();
+            store.save_repo(&repo).unwrap();
+            let settings = Settings {
+                default_branch: BranchName::Master,
+                ..Settings::default()
+            };
+            store.save_settings(&settings).unwrap();
+        }
+
+        let store = Store::open(Path::new(&data)).unwrap();
+        assert_eq!(store.roots().unwrap(), [r"D:\Code"]);
+        assert_eq!(store.repos().unwrap(), std::slice::from_ref(&repo));
+        assert_eq!(store.settings().unwrap().default_branch, BranchName::Master);
+
+        store.remove_repos(&[&repo.id]).unwrap();
+        store.remove_root(r"D:\CODE").unwrap();
+        assert!(store.repos().unwrap().is_empty());
+        assert!(store.roots().unwrap().is_empty());
+    }
+}

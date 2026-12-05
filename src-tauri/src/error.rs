@@ -1,0 +1,44 @@
+use serde::ser::{Serialize, SerializeStruct, Serializer};
+
+#[derive(Debug, thiserror::Error)]
+pub enum WarrenError {
+    #[error("Git was not found on this PC.")]
+    GitMissing,
+    #[error("Git {0} is too old. Warren needs 2.30 or newer.")]
+    GitTooOld(String),
+    #[error("Git took too long and was stopped.")]
+    Timeout,
+    #[error("{0}")]
+    Git(String),
+    #[error("{0}")]
+    Invalid(String),
+    #[error(transparent)]
+    Io(#[from] std::io::Error),
+    #[error("The Warren cache failed: {0}")]
+    Database(#[from] rusqlite::Error),
+}
+
+impl WarrenError {
+    fn kind(&self) -> &'static str {
+        match self {
+            Self::GitMissing => "gitMissing",
+            Self::GitTooOld(_) => "gitTooOld",
+            Self::Timeout => "timeout",
+            Self::Git(_) => "git",
+            Self::Invalid(_) => "invalid",
+            Self::Io(_) => "io",
+            Self::Database(_) => "database",
+        }
+    }
+}
+
+impl Serialize for WarrenError {
+    fn serialize<S: Serializer>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error> {
+        let mut state = serializer.serialize_struct("WarrenError", 2)?;
+        state.serialize_field("kind", self.kind())?;
+        state.serialize_field("message", &self.to_string())?;
+        state.end()
+    }
+}
+
+pub type Result<T> = std::result::Result<T, WarrenError>;
