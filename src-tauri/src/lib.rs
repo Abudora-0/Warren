@@ -5,6 +5,7 @@ mod model;
 mod platform;
 mod scanner;
 mod store;
+mod trailers;
 #[cfg(test)]
 mod testing;
 mod watcher;

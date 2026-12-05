@@ -55,6 +55,20 @@ impl Git {
         execute(&mut self.at(repo, args), Some(input), false, timeout)
     }
 
+    /// Like `run_with_input`, with extra environment variables.
+    pub fn run_with_env(
+        &self,
+        repo: &Path,
+        args: &[&str],
+        input: &[u8],
+        env: &[(&str, &str)],
+        timeout: Duration,
+    ) -> Result<Vec<u8>> {
+        let mut command = self.at(repo, args);
+        command.envs(env.iter().copied());
+        execute(&mut command, Some(input), false, timeout)
+    }
+
     /// For commands such as `config --get`, where exit code 1 is an answer.
     pub fn query(&self, repo: &Path, args: &[&str]) -> Result<Vec<u8>> {
         execute(&mut self.at(repo, args), None, true, TIMEOUT)

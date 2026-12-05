@@ -97,11 +97,21 @@ impl Default for Settings {
         Self {
             git_path: None,
             default_branch: BranchName::Main,
+            // Matched against whole lines, so people who share a tool's name are left alone.
             trailer_patterns: [
-                "Co-Authored-By: *Claude*",
-                "Co-Authored-By: *Copilot*",
                 "Co-Authored-By: *noreply@anthropic.com*",
-                "Generated with *",
+                "Co-Authored-By: Claude <*",
+                "Co-Authored-By: *Copilot*",
+                "Co-Authored-By: *cursoragent@cursor.com*",
+                "Co-Authored-By: *noreply@openai.com*",
+                "Co-Authored-By: *@aider.chat*",
+                "Co-Authored-By: *devin-ai-integration*",
+                "Co-Authored-By: *gemini-code-assist*",
+                "Generated with [*",
+                "*Generated with [Claude Code]*",
+                "*https://claude.ai/*",
+                "*https://chatgpt.com/*",
+                "Claude-Session: *",
             ]
             .map(String::from)
             .to_vec(),
@@ -421,4 +431,80 @@ pub struct InitReport {
     /// The failed attempt left a `.git` folder that Warren can remove.
     pub removable: bool,
     pub repo_id: Option<String>,
+}
+
+/// Where AI trailer lines sit in a message, and the message without them.
+#[derive(Serialize, TS, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct MessageCheck {
+    /// Line numbers, counted from zero.
+    pub flagged: Vec<u32>,
+    pub stripped: String,
+}
+
+/// What rewording a commit would involve.
+#[derive(Serialize, TS, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct RewritePlan {
+    /// The tip this plan was made for.
+    pub head: String,
+    pub branch: Option<String>,
+    /// The commit's whole message as it is now.
+    pub message: String,
+    /// Why Warren will not reword this commit.
+    pub blocked: Option<String>,
+    /// True for the newest commit, which is amended.
+    pub latest: bool,
+    pub pushed: bool,
+    /// Pushed history of main or master asks twice.
+    pub main_branch: bool,
+    /// How many commits get a new hash.
+    pub commits: u32,
+    /// Set when the commits have several committers, who cannot all be kept.
+    pub committers: Vec<String>,
+    /// Some of them are signed, and the signatures will not survive as they are.
+    pub signed: bool,
+    /// Branches and tags that will go on pointing at the old commits.
+    pub keeping_old: Vec<String>,
+}
+
+#[derive(Deserialize, TS, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct RewriteRequest {
+    pub sha: String,
+    /// From the plan, so nothing is rewritten if the branch has moved since.
+    pub head: String,
+    pub message: String,
+    pub confirm_pushed: bool,
+    pub confirm_main: bool,
+    pub accept_committer: bool,
+}
+
+/// A rewrite that can still be taken back.
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct Backup {
+    /// Branch and time, which name the backup ref.
+    pub id: String,
+    pub branch: String,
+    /// Short hashes of the tip before and after.
+    pub before: String,
+    pub after: String,
+    pub created_at: i64,
+    /// The rewritten commits have been pushed since.
+    pub pushed: bool,
+}
+
+#[derive(Serialize, TS, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct Rewritten {
+    /// The reworded commit's new hash.
+    pub sha: String,
+    /// A git hook saved something other than what was typed.
+    pub adjusted: bool,
 }

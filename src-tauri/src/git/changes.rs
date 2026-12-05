@@ -128,7 +128,7 @@ pub fn set_identity(git: &Git, repo: &Path, name: &str, email: &str, global: boo
 }
 
 /// The unfinished operation, if committing now would get in its way.
-fn in_progress(git: &Git, repo: &Path) -> Result<Option<&'static str>> {
+pub fn in_progress(git: &Git, repo: &Path) -> Result<Option<&'static str>> {
     let output = git.run(repo, &["rev-parse", "--absolute-git-dir"], TIMEOUT)?;
     let dir = PathBuf::from(String::from_utf8_lossy(&output).trim());
     let markers = [
