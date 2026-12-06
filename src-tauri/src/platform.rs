@@ -94,6 +94,23 @@ pub fn git_fallbacks() -> Vec<PathBuf> {
 
 /// Folders people commonly keep projects in, limited to those that exist.
 pub fn suggested_roots() -> Vec<String> {
+    // Overridable so the end to end test is never offered the real folders.
+    let candidates = match env::var_os("WARREN_SUGGESTED_ROOTS") {
+        Some(list) => env::split_paths(&list).collect(),
+        None => usual_project_folders(),
+    };
+
+    let mut found: Vec<String> = Vec::new();
+    for path in candidates.iter().filter(|path| path.is_dir()) {
+        let Ok(path) = canonical(path) else { continue };
+        if !found.iter().any(|other| other.eq_ignore_ascii_case(&path)) {
+            found.push(path);
+        }
+    }
+    found
+}
+
+fn usual_project_folders() -> Vec<PathBuf> {
     let mut candidates = Vec::new();
     if let Some(home) = env::var_os("USERPROFILE").map(PathBuf::from) {
         for name in [
@@ -113,15 +130,7 @@ pub fn suggested_roots() -> Vec<String> {
             candidates.push(PathBuf::from(format!(r"{drive}:\{name}")));
         }
     }
-
-    let mut found: Vec<String> = Vec::new();
-    for path in candidates.iter().filter(|path| path.is_dir()) {
-        let Ok(path) = canonical(path) else { continue };
-        if !found.iter().any(|other| other.eq_ignore_ascii_case(&path)) {
-            found.push(path);
-        }
-    }
-    found
+    candidates
 }
 
 /// Adds or removes Warren among the programs Windows starts at sign-in.
