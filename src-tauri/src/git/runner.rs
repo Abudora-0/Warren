@@ -78,6 +78,8 @@ impl Git {
         let mut command = self.command();
         // A repo's own config must not be able to launch programs just by being scanned.
         command.args(["-c", "core.fsmonitor=false", "-c", "core.quotepath=false"]);
+        // Without this git skips deep files, and a changed repo looks clean.
+        command.args(["-c", "core.longpaths=true"]);
         command.arg("-C").arg(repo).args(args);
         command
     }

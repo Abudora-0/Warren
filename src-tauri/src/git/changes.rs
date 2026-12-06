@@ -214,6 +214,27 @@ mod tests {
     }
 
     #[test]
+    fn sees_changes_to_files_past_the_windows_path_limit() {
+        let sandbox = Sandbox::new();
+        let path = sandbox.repo("app");
+        let repo = Path::new(&path);
+        let folder = "a-rather-long-folder-name/".repeat(11);
+        let deep = sandbox.folder(&format!("app/{folder}"));
+        sandbox.write(&deep, "file.txt", "one\n");
+        git(&path, &["-c", "core.longpaths=true", "add", "-A"]);
+        git(
+            &path,
+            &["-c", "core.longpaths=true", "commit", "-qm", "Deep"],
+        );
+        sandbox.write(&deep, "file.txt", "two\n");
+
+        let files = list(&Git::open(None).unwrap(), repo).unwrap().files;
+
+        assert_eq!(files.len(), 1);
+        assert_eq!(files[0].unstaged, Some(FileStatus::Modified));
+    }
+
+    #[test]
     fn stages_a_deletion() {
         let sandbox = Sandbox::new();
         let path = sandbox.repo("app");
