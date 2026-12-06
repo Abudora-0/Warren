@@ -30,13 +30,16 @@ function Burrow() {
 
 function GitMissing({ git }: { git: GitInfo }) {
   const checkGit = useRepos((s) => s.checkGit);
-  const update = useSettings((s) => s.update);
+  const { settings, update } = useSettings();
+
+  const useGit = async (gitPath: string | null) => {
+    await update({ gitPath });
+    await checkGit();
+  };
 
   const browse = async () => {
     const gitPath = await pickGitExecutable();
-    if (!gitPath) return;
-    await update({ gitPath });
-    await checkGit();
+    if (gitPath) await useGit(gitPath);
   };
 
   return (
@@ -52,6 +55,11 @@ function GitMissing({ git }: { git: GitInfo }) {
         <button className="btn btn--lg" onClick={() => void browse()}>
           Browse for git.exe
         </button>
+        {settings.gitPath && (
+          <button className="btn btn--lg" onClick={() => void useGit(null)}>
+            Find automatically
+          </button>
+        )}
         <button className="btn btn--lg" onClick={() => void checkGit()}>
           Check again
         </button>
