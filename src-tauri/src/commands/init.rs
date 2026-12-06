@@ -9,10 +9,18 @@ use crate::git::inspect::inspect;
 use crate::model::{InitCheck, InitOptions, InitPlan, InitReport, Repo};
 use crate::{platform, scanner};
 
+/// The full path of a folder that is there, or a plain explanation when it is not.
+fn existing(path: &str) -> Result<String> {
+    platform::canonical(Path::new(path)).map_err(|error| match error.kind() {
+        std::io::ErrorKind::NotFound => WarrenError::Invalid(format!("{path} does not exist.")),
+        _ => error.into(),
+    })
+}
+
 #[tauri::command]
 pub async fn init_check(app: AppHandle, path: String) -> Result<InitCheck> {
     blocking(app, move |_, state| {
-        let path = platform::canonical(Path::new(&path))?;
+        let path = existing(&path)?;
         let resume = lock(&state.unfinished).contains(&path);
         init::check(&state.git()?, Path::new(&path), resume)
     })
@@ -30,7 +38,7 @@ pub async fn preview_init(app: AppHandle, path: String, options: InitOptions) ->
 #[tauri::command]
 pub async fn init_repo(app: AppHandle, path: String, options: InitOptions) -> Result<InitReport> {
     blocking(app, move |app, state| {
-        let path = platform::canonical(Path::new(&path))?;
+        let path = existing(&path)?;
         let _writing = lock(&state.writing);
         let resume = lock(&state.unfinished).contains(&path);
         let mut report = init::run(&state.git()?, Path::new(&path), &options, resume)?;
@@ -54,7 +62,7 @@ pub async fn init_repo(app: AppHandle, path: String, options: InitOptions) -> Re
 #[tauri::command]
 pub async fn remove_git(app: AppHandle, path: String) -> Result<()> {
     blocking(app, move |_, state| {
-        let path = platform::canonical(Path::new(&path))?;
+        let path = existing(&path)?;
         let _writing = lock(&state.writing);
         if !lock(&state.unfinished).contains(&path) {
             return Err(WarrenError::Invalid(
@@ -72,7 +80,7 @@ pub async fn remove_git(app: AppHandle, path: String) -> Result<()> {
 #[tauri::command]
 pub async fn open_folder(app: AppHandle, path: String) -> Result<Repo> {
     blocking(app, move |app, state| {
-        let path = platform::canonical(Path::new(&path))?;
+        let path = existing(&path)?;
         if !Path::new(&path).join(".git").exists() {
             return Err(WarrenError::Invalid(format!("{path} is not a git repo.")));
         }
