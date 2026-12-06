@@ -1,12 +1,51 @@
-# Warren
+<p align="center">
+  <img src="assets/logo.svg" alt="Warren logo" width="128" height="128">
+</p>
 
-All your repos, one home.
+<h1 align="center">Warren</h1>
 
-A local-first Windows app that finds every git repo on your PC, shows its state and history, and turns a plain folder into a repo without a terminal.
+<p align="center">All your repos, one home.</p>
+
+<p align="center">
+  <a href="https://warren-psi.vercel.app">Website</a> |
+  <a href="https://github.com/Abudora-0/Warren/releases/latest">Download</a> |
+  <a href="docs/SPEC.md">Spec</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/Abudora-0/Warren/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Abudora-0/Warren?color=a9d86e&labelColor=231a4a"></a>
+  <img alt="Platform: Windows" src="https://img.shields.io/badge/platform-Windows-e6def5?labelColor=231a4a">
+  <img alt="Tauri 2" src="https://img.shields.io/badge/Tauri-2-d6456b?labelColor=231a4a&logo=tauri&logoColor=white">
+  <img alt="Rust" src="https://img.shields.io/badge/Rust-backend-f2e3a4?labelColor=231a4a&logo=rust&logoColor=white">
+  <img alt="React and TypeScript" src="https://img.shields.io/badge/React-TypeScript-a9d86e?labelColor=231a4a&logo=react&logoColor=white">
+  <img alt="Local first" src="https://img.shields.io/badge/local-first-d9ceee?labelColor=231a4a">
+</p>
+
+Warren is a Windows app that finds every git repo on your PC and shows where each one stands. Open a repo to read its history, look at what changed and commit. It can also turn a plain folder into a repo, so none of this needs a terminal.
+
+Everything stays on your machine. Version 1 has no account and no telemetry.
+
+## What it does
+
+Warren scans the folders you pick and lists each repo with its branch, whether it has uncommitted changes, how far it is ahead of or behind its upstream, and who owns the remote. Repos are drawn on a map, one circle each, grouped by owner. The list loads from a cache and refreshes behind it, so it opens fast.
+
+Inside a repo you can read the commit history, see the files in each commit and view diffs. You can tick files, write a message and commit. If you change a file in a terminal or another editor, Warren notices within about two seconds.
+
+For a folder that isn't a repo yet, Warren runs `git init`, adds a `.gitignore` from a template, writes a README and makes the first commit. It shows the commands first.
+
+It can also reword commit messages, and it spots trailer lines that AI tools add so you can strip them. Every rewrite saves a backup ref first, and you can undo it. Warren can sit in the tray while it watches your folders.
+
+It uses the git you already have installed. It does not bundle its own.
+
+## Install
+
+Download the installer from the [latest release](https://github.com/Abudora-0/Warren/releases/latest) and run it. Git has to be installed already.
+
+The installer isn't code signed yet, so Windows SmartScreen may warn you. Choose More info, then Run anyway.
 
 ## Status
 
-All six phases of v1 are built. Warren finds the repos in your watched folders, shows their history and diffs, stages and commits, updates as files change, turns plain folders into repos, rewords commit messages with a backup and undo, and can wait in the tray. GitHub sign-in and publishing are planned for v1.1.
+All six phases of v1 are built. GitHub sign-in and publishing are planned for v1.1, along with push, pull, fetch, and CI and release status.
 
 - Spec and build order: [docs/SPEC.md](docs/SPEC.md)
 - Choices made along the way: [docs/DECISIONS.md](docs/DECISIONS.md)
@@ -51,4 +90,12 @@ The Rust build folder grows over time. To empty it:
 
 ```powershell
 pnpm clean:rust
+```
+
+## Landing page
+
+The site in [site](site) is plain HTML, CSS and a little JavaScript, with no build step. To look at it locally:
+
+```powershell
+npx serve site
 ```

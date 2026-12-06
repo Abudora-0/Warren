@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Warren: all your repos, one home</title>
+  <meta name="description" content="Warren is a local-first Windows app that finds every git repo on your PC, shows its state and history, and turns a plain folder into a repo without a terminal.">
+  <meta name="theme-color" content="#e6def5">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Warren: all your repos, one home">
+  <meta property="og:description" content="A local-first Windows app that finds every git repo on your PC and shows where each one stands.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/poppins-700.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <script>document.documentElement.classList.add("js");</script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="wrap top">
+    <a class="brand" href="#top" aria-label="Warren, home">
+      <img src="favicon.svg" alt="" width="34" height="34">
+      Warren
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="#features">Features</a>
+      <a href="#download">Download</a>
+      <a class="btn btn--sm" href="https://github.com/Abudora-0/Warren">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="wrap hero" id="top">
+      <h1 class="hero__title">All your repos, one home.</h1>
+      <p class="hero__lead">Warren finds every git repo on your PC and shows what each one is up to. Open one to read its history, review changes and commit, all without a terminal.</p>
+      <div class="hero__actions">
+        <a class="btn btn--cta btn--lg" href="#download">Download for Windows</a>
+        <a class="btn btn--lg" href="https://github.com/Abudora-0/Warren">View on GitHub</a>
+      </div>
+      <p class="hero__note">Version 0.1.0. Windows only for now, and git needs to be installed.</p>
+    </section>
+
+    <section class="wrap demo" aria-labelledby="demo-title">
+      <div class="win">
+        <div class="win__bar">
+          <img src="favicon.svg" alt="" width="24" height="24">
+          <span class="win__name">Warren</span>
+          <span class="win__crumb">Burrow map</span>
+        </div>
+        <div class="win__body">
+          <div class="map">
+            <div class="map__head">
+              <h2 class="map__title" id="demo-title">Burrow map</h2>
+              <p class="map__count" id="map-count"></p>
+            </div>
+            <div id="map-groups">
+              <noscript><p class="muted">The interactive demo needs JavaScript.</p></noscript>
+            </div>
+            <ul class="legend" aria-label="Status key">
+              <li><span class="dot fill--sync"></span>In sync</li>
+              <li><span class="dot fill--attention"></span>Needs attention</li>
+              <li><span class="dot fill--local"></span>Local only</li>
+              <li><span class="dot fill--failed"></span>Failed</li>
+              <li>Bigger circles have changes or recent commits</li>
+            </ul>
+          </div>
+          <aside class="panel" id="panel" aria-label="Repo details" tabindex="-1"></aside>
+        </div>
+      </div>
+      <div class="demo__foot">
+        <p>A demo with made-up repos. Pick recipe-box and commit its changes.</p>
+        <button class="btn btn--sm" type="button" id="reset-demo">Reset demo</button>
+      </div>
+    </section>
+
+    <section class="section" id="features" aria-labelledby="features-title">
+      <div class="wrap">
+        <h2 class="section__title" id="features-title">What you can do in it</h2>
+
+        <div class="rooms">
+          <article class="room">
+            <div>
+              <h3 class="room__title">Read the history</h3>
+              <p class="room__text">Each repo has a commit timeline with your uncommitted work on top. Pick a commit to see its files and a diff with line numbers.</p>
+              <p class="room__text">The list opens from a cache, then refreshes in the background, so nothing waits on a scan.</p>
+            </div>
+            <figure class="card" aria-label="Example commit timeline and diff">
+              <div class="history">
+                <div>
+                  <p class="card__label">recipe-box</p>
+                  <ol class="timeline">
+                    <li>
+                      <span class="tl__node tl__node--dirty"></span>
+                      <div><p class="tl__msg">Uncommitted changes</p><p class="tl__meta">3 files</p></div>
+                    </li>
+                    <li>
+                      <span class="tl__node tl__node--head"></span>
+                      <div><p class="tl__msg">Add tag filter<span class="tl__tag">HEAD</span></p><p class="tl__meta mono">3f9a1c2, today</p></div>
+                    </li>
+                    <li>
+                      <span class="tl__node"></span>
+                      <div><p class="tl__msg">Fix empty search state</p><p class="tl__meta mono">b07de41, yesterday</p></div>
+                    </li>
+                    <li>
+                      <span class="tl__node"></span>
+                      <div><p class="tl__msg">Start the recipe list</p><p class="tl__meta mono">91c5a08, last week</p></div>
+                    </li>
+                  </ol>
+                </div>
+                <div class="diff">
+                  <p class="diff__file">src/search.ts</p>
+                  <div class="diff__line"><span>14</span><span></span><code>function rank(q: string) {</code></div>
+                  <div class="diff__line diff__line--del"><span>15</span><span>-</span><code>  return fuzzy(q, names);</code></div>
+                  <div class="diff__line diff__line--add"><span>15</span><span>+</span><code>  const exact = names.filter((n) =&gt; n === q);</code></div>
+                  <div class="diff__line diff__line--add"><span>16</span><span>+</span><code>  return [...exact, ...fuzzy(q, names)];</code></div>
+                  <div class="diff__line"><span>17</span><span></span><code>}</code></div>
+                </div>
+              </div>
+            </figure>
+          </article>
+
+          <article class="room">
+            <div>
+              <h3 class="room__title">Commit from the same screen</h3>
+              <p class="room__text">Tick the files you want, write a message and commit. With nothing ticked, the button commits everything.</p>
+              <p class="room__text">Edit a file in a terminal or another editor and the change shows up in about two seconds.</p>
+            </div>
+            <figure class="card" aria-label="Example commit form">
+              <p class="card__label">Changes in recipe-box</p>
+              <ul class="files" id="files">
+                <li><label class="file"><input class="tick" type="checkbox" checked><span class="file__path mono">src/search.ts</span><span class="file__state file__state--m">Modified</span></label></li>
+                <li><label class="file"><input class="tick" type="checkbox" checked><span class="file__path mono">src/Recipe.tsx</span><span class="file__state file__state--m">Modified</span></label></li>
+                <li><label class="file"><input class="tick" type="checkbox"><span class="file__path mono">notes.md</span><span class="file__state file__state--a">Added</span></label></li>
+              </ul>
+              <div class="commit-row">
+                <input class="field" id="files-msg" type="text" value="Rank exact name matches first" aria-label="Commit message">
+                <button class="btn btn--cta" type="button" id="files-btn"></button>
+              </div>
+            </figure>
+          </article>
+
+          <article class="room">
+            <div>
+              <h3 class="room__title">Fix commit messages</h3>
+              <p class="room__text">Edit the last commit, or reword older ones that you haven't pushed. Warren spots trailer lines that AI tools add and strips them if you ask.</p>
+              <p class="room__text">It saves a backup before every rewrite, so you can undo it.</p>
+            </div>
+            <figure class="card" aria-label="Example message editor">
+              <p class="card__label">Edit message for 3f9a1c2</p>
+              <div class="msg" id="msg" aria-live="polite">
+                <p>Rank exact name matches first</p>
+                <p></p>
+                <p>Exact hits now come before fuzzy ones.</p>
+                <p></p>
+                <p class="msg__trailer" id="msg-trailer">Co-Authored-By: AI Assistant &lt;noreply@example.com&gt;</p>
+              </div>
+              <div class="row">
+                <button class="btn" type="button" id="msg-btn">Strip trailers</button>
+                <p class="note" id="msg-note">1 trailer line found.</p>
+              </div>
+            </figure>
+          </article>
+
+          <article class="room">
+            <div>
+              <h3 class="room__title">Turn a folder into a repo</h3>
+              <p class="room__text">Pick a folder, choose a .gitignore template and a branch name, and set the first commit message.</p>
+              <p class="room__text">Warren lists the exact git commands before it runs them.</p>
+            </div>
+            <figure class="card" aria-label="Example folder setup">
+              <div class="init-group">
+                <p class="card__label">.gitignore template</p>
+                <div class="pills" id="tpl">
+                  <button class="pill" type="button" aria-pressed="true">Node</button>
+                  <button class="pill" type="button" aria-pressed="false">Python</button>
+                  <button class="pill" type="button" aria-pressed="false">Rust</button>
+                  <button class="pill" type="button" aria-pressed="false">Java</button>
+                  <button class="pill" type="button" aria-pressed="false">None</button>
+                </div>
+              </div>
+              <div class="init-group">
+                <p class="card__label">Default branch</p>
+                <div class="pills" id="branch">
+                  <button class="pill" type="button" aria-pressed="true">main</button>
+                  <button class="pill" type="button" aria-pressed="false">master</button>
+                </div>
+              </div>
+              <div class="init-group">
+                <p class="card__label">What Warren will run</p>
+                <ul class="cmds" id="cmds"></ul>
+              </div>
+            </figure>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" aria-labelledby="local-title">
+      <div class="wrap">
+        <h2 class="band__title" id="local-title">It stays on your PC.</h2>
+        <div class="facts">
+          <div class="fact">
+            <h3 class="fact__title">No account, no telemetry</h3>
+            <p class="fact__text">Version 1 makes no network calls. The only ones planned go to GitHub, in v1.1.</p>
+          </div>
+          <div class="fact">
+            <h3 class="fact__title">Your own git</h3>
+            <p class="fact__text">Warren runs the git you already have installed, so it behaves like the terminal does.</p>
+          </div>
+          <div class="fact">
+            <h3 class="fact__title">Backups before rewrites</h3>
+            <p class="fact__text">Nothing destructive runs without your confirmation and an automatic backup.</p>
+          </div>
+          <div class="fact">
+            <h3 class="fact__title">Quick to open</h3>
+            <p class="fact__text">The repo list loads from a cache first and refreshes behind it. It can also wait in the tray.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--orchid" id="download" aria-labelledby="download-title">
+      <div class="wrap get">
+        <div>
+          <h2 class="section__title" id="download-title">Get Warren</h2>
+          <p class="get__text">Warren runs on Windows. Install it, point it at the folders you keep code in, and it does the rest.</p>
+          <div class="soon">
+            <h3 class="soon__title">Planned for v1.1</h3>
+            <p>GitHub sign-in, publishing a folder as a new repo, push, pull and fetch, and CI and release status.</p>
+          </div>
+        </div>
+        <div class="get__box">
+          <p class="get__ver">Warren 0.1.0</p>
+          <p class="get__meta">Windows installer, about 3.8 MB</p>
+          <a class="btn btn--cta btn--lg" href="https://github.com/Abudora-0/Warren/releases/latest">Download from GitHub</a>
+          <p class="get__warn">The installer isn't code signed yet, so Windows SmartScreen may ask you to confirm. Choose More info, then Run anyway. You can also <a class="text-link" href="https://github.com/Abudora-0/Warren#develop">build it from source</a>.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot__row">
+      <a class="brand" href="#top">
+        <img src="favicon.svg" alt="" width="28" height="28">
+        Warren
+      </a>
+      <nav class="foot__links" aria-label="Project links">
+        <a href="https://github.com/Abudora-0/Warren">Source on GitHub</a>
+        <a href="https://github.com/Abudora-0/Warren/releases">Releases</a>
+        <a href="https://github.com/Abudora-0/Warren/blob/main/docs/SPEC.md">Spec</a>
+        <a href="https://github.com/Abudora-0/Warren/issues">Report a problem</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
