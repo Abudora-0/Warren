@@ -63,13 +63,35 @@ const EMPTY = {
   hookAdjusted: false,
 };
 
+/**
+ * Hands each question a check that passes unless a later question has been answered first.
+ * A read overtaken before it answers still counts, so whoever waits for it sees its result.
+ */
+function inOrder() {
+  let asked = 0;
+  let answered = 0;
+  return {
+    ask() {
+      const mine = ++asked;
+      return () => {
+        if (mine <= answered) return false;
+        answered = mine;
+        return true;
+      };
+    },
+    /** Drops every answer still on its way. */
+    forget() {
+      answered = asked;
+    },
+  };
+}
+
 /** What has to differ before history is worth reading again. */
 const historyKey = (repo: Repo) => [repo.headSha, repo.branch, repo.ahead, repo.behind].join();
 
 export const useDetail = create<DetailState>((set, get) => {
-  // Only the newest request of each kind may write its answer.
-  let changesTicket = 0;
-  let historyTicket = 0;
+  const changesReads = inOrder();
+  const historyReads = inOrder();
   let seenHistory = "";
 
   const fail = (id: string, error: unknown) => {
@@ -77,25 +99,23 @@ export const useDetail = create<DetailState>((set, get) => {
   };
 
   const loadChanges = async (id: string) => {
-    const ticket = ++changesTicket;
+    const isNews = changesReads.ask();
     try {
       const changes = await api.getChanges(id);
-      if (ticket === changesTicket) {
-        set((s) => ({ changes, changesError: null, revision: s.revision + 1 }));
-      }
+      if (isNews()) set((s) => ({ changes, changesError: null, revision: s.revision + 1 }));
     } catch (error) {
-      if (ticket === changesTicket) set({ changesError: errorMessage(error) });
+      if (isNews()) set({ changesError: errorMessage(error) });
     }
   };
 
   const loadHistory = async (id: string) => {
-    const ticket = ++historyTicket;
+    const isNews = historyReads.ask();
     try {
       const limit = Math.max(PAGE, get().commits?.length ?? 0);
       const [history, undo] = await Promise.all([api.getHistory(id, 0, limit), api.getUndo(id)]);
-      if (ticket === historyTicket) set({ ...history, undo, historyError: null });
+      if (isNews()) set({ ...history, undo, historyError: null });
     } catch (error) {
-      if (ticket === historyTicket) set({ historyError: errorMessage(error) });
+      if (isNews()) set({ historyError: errorMessage(error) });
     }
   };
 
@@ -134,8 +154,8 @@ export const useDetail = create<DetailState>((set, get) => {
 
     open: async (repoId) => {
       if (repoId === get().repoId) return;
-      changesTicket++;
-      historyTicket++;
+      changesReads.forget();
+      historyReads.forget();
       seenHistory = "";
       set({ ...EMPTY, repoId });
       try {
@@ -163,14 +183,14 @@ export const useDetail = create<DetailState>((set, get) => {
     loadMore: async () => {
       const { repoId, commits } = get();
       if (!repoId || !commits) return;
-      const ticket = ++historyTicket;
       try {
         const next = await api.getHistory(repoId, commits.length, PAGE);
-        if (ticket === historyTicket) {
+        // History read again in the meantime would not line up with this page.
+        if (get().commits === commits) {
           set({ commits: [...commits, ...next.commits], hasMore: next.hasMore });
         }
       } catch (error) {
-        if (ticket === historyTicket) fail(repoId, error);
+        fail(repoId, error);
       }
     },
 
