@@ -87,3 +87,11 @@ Choices made where the spec and the design canvas leave a gap or differ.
 - **Test isolation.** The test gives Warren its own data folder, git config and webview profile. `WARREN_SUGGESTED_ROOTS` replaces the folders offered on first run, because the usual list would include real project folders.
 - **Installer** is NSIS for the current user. It fetches the WebView2 runtime only if the PC does not have it. Uninstalling also removes the sign-in entry. It is not code signed, so Windows SmartScreen will warn.
 - **App icons** from the earlier phases already held every size from 16 to 256 px.
+
+## Phase 7: testing fixes
+
+- **Long paths.** Every git command runs with `core.longpaths=true`. Without it git skips files whose path is over 260 characters, so a changed repo looked clean.
+- **Reads arrive in order.** The detail screen numbers each read of changes and history. An answer is used only if nothing newer has been answered, and opening another repo drops anything still in flight. Before this, a watcher refresh could leave the tick boxes out of step with git.
+- **Saves are queued.** Settings are written one at a time, each with the latest values, so quick typing in the patterns box ends up saved exactly as shown.
+- **First run can recover a bad git path.** The "git is not ready" screen has a "Find automatically" button that clears a saved path.
+- **A missing folder** on the new repo screen says it does not exist, instead of an operating system error code.
