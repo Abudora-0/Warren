@@ -10,26 +10,35 @@ interface SettingsState {
   update: (patch: Partial<Settings>) => Promise<void>;
 }
 
-export const useSettings = create<SettingsState>((set, get) => ({
-  // Placeholder until `load` reads the saved values.
-  settings: {
-    gitPath: null,
-    defaultBranch: "main",
-    trailerPatterns: [],
-    liveWatch: true,
-    startWithWindows: false,
-    warnBeforeRewrite: true,
-  },
-  error: null,
-  load: async () => set({ settings: await api.getSettings() }),
-  update: async (patch) => {
-    const settings = { ...get().settings, ...patch };
-    set({ settings, error: null });
+export const useSettings = create<SettingsState>((set, get) => {
+  // Saves go one at a time, or an earlier keystroke could land after a later one.
+  let saving = Promise.resolve();
+
+  const save = async () => {
     try {
-      await api.setSettings(settings);
+      await api.setSettings(get().settings);
     } catch (error) {
       // Show what is really saved, not what was asked for.
       set({ settings: await api.getSettings(), error: errorMessage(error) });
     }
-  },
-}));
+  };
+
+  return {
+    // Placeholder until `load` reads the saved values.
+    settings: {
+      gitPath: null,
+      defaultBranch: "main",
+      trailerPatterns: [],
+      liveWatch: true,
+      startWithWindows: false,
+      warnBeforeRewrite: true,
+    },
+    error: null,
+    load: async () => set({ settings: await api.getSettings() }),
+    update: (patch) => {
+      set({ settings: { ...get().settings, ...patch }, error: null });
+      saving = saving.then(save, save);
+      return saving;
+    },
+  };
+});
