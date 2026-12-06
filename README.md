@@ -35,6 +35,12 @@ Run the frontend tests:
 pnpm test
 ```
 
+Run the end to end test, which builds the debug app and drives it through first run, scan, opening a repo and committing. It only sees throwaway folders. Quit Warren first, also from the tray, as only one can run.
+
+```powershell
+pnpm test:e2e
+```
+
 Build the installer, which lands in `src-tauri/target/release/bundle/nsis`:
 
 ```powershell

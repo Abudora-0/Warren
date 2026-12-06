@@ -82,6 +82,8 @@ Choices made where the spec and the design canvas leave a gap or differ.
 - **Escape** goes up one level. It does nothing while typing in a field or while an init is running, and it never throws away an edited commit message.
 - **Arrow keys only move focus** in lists. Enter opens.
 - **F5 and Ctrl+R rescan** instead of reloading the page.
-- **Frontend tests** cover StatusDot, Timeline and DiffView with Vitest, Testing Library and jsdom, agreed beforehand. The end to end path is checked by hand against throwaway repos, and no Playwright suite is committed.
+- **Frontend tests** cover StatusDot, Timeline and DiffView with Vitest, Testing Library and jsdom, agreed beforehand.
+- **End to end test.** One Playwright test attaches to the debug app through WebView2's debugging port, so no browser is downloaded. `@types/node` was added to type-check it, agreed beforehand.
+- **Test isolation.** The test gives Warren its own data folder, git config and webview profile. `WARREN_SUGGESTED_ROOTS` replaces the folders offered on first run, because the usual list would include real project folders.
 - **Installer** is NSIS for the current user. It fetches the WebView2 runtime only if the PC does not have it. Uninstalling also removes the sign-in entry. It is not code signed, so Windows SmartScreen will warn.
 - **App icons** from the earlier phases already held every size from 16 to 256 px.
