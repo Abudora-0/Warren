@@ -23,7 +23,7 @@
 
 Warren is a Windows app that finds every git repo on your PC and shows where each one stands. Open a repo to read its history, look at what changed and commit. It can also turn a plain folder into a repo, so none of this needs a terminal.
 
-Everything stays on your machine. There is no telemetry. Warren reaches the network only when you press Fetch, Pull, Push, Fetch all or Publish, sign in to GitHub, or look at a repo whose account you chose (to read its CI status), and the Work offline switch in Settings stops all of it.
+Everything stays on your machine. There is no telemetry. Warren reaches the network only when you press Fetch, Pull, Push, Fetch all or Publish, sign in to GitHub, or look at a repo that has a signed-in account (to read its CI status). The Work offline switch in Settings stops all of it, and a signed-out Warren sends nothing.
 
 ## What it does
 
@@ -35,6 +35,8 @@ For a folder that isn't a repo yet, Warren runs `git init`, adds a `.gitignore` 
 
 It can also reword commit messages, and it spots trailer lines that AI tools add so you can strip them. Every rewrite saves a backup ref first, and you can undo it. If the reworded commit was already pushed, Warren can replace it on the remote with a push that only works if the remote still holds what you last fetched. For repos on GitHub that you chose an account for, Warren shows the latest CI result and release, on the map, in the list and next to commits. Warren can sit in the tray while it watches your folders.
 
+Signing in with GitHub lets Warren fetch, pull and push over https, publish a folder as a new repo, and read CI results. Each repo uses the account that matches its owner, an SSH alias you mapped in Settings, or the account you pick. Git's own sign-in stays an option per repo.
+
 It uses the git you already have installed. It does not bundle its own.
 
 ## Install
@@ -45,7 +47,7 @@ The installer isn't code signed yet, so Windows SmartScreen may warn you. Choose
 
 ## Status
 
-All six phases of v1 are built. For v1.1, GitHub sign-in, fetch, pull and push, and publishing a repo to GitHub, pushing a reworded commit safely, and CI and release status are built. several GitHub accounts, each picked per repo from its owner, an SSH alias or your choice, are built too. Only the release polish is still planned.
+Version 1.1.0 is built. It adds GitHub sign-in, fetch, pull and push, publishing a folder to GitHub, pushing a reworded commit with force-with-lease, CI and release status, and several GitHub accounts, each picked per repo from its owner, an SSH alias or your choice. Tokens live in Windows Credential Manager only and are scrubbed from every error. Real GitHub has been exercised only through a stand-in server and local remotes so far, so expect rough edges and please report them.
 
 - Spec and build order: [docs/SPEC.md](docs/SPEC.md)
 - Choices made along the way: [docs/DECISIONS.md](docs/DECISIONS.md)
