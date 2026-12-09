@@ -3,6 +3,7 @@ import { CommitBox } from "../components/CommitBox";
 import { DetailNotices } from "../components/DetailNotices";
 import { History } from "../components/History";
 import { RepoList } from "../components/RepoList";
+import { SyncBar } from "../components/Sync";
 import { plural, repoNote } from "../lib/format";
 import { UNCOMMITTED } from "../lib/timeline";
 import type { Repo, RepoStatus } from "../model";
@@ -93,6 +94,7 @@ export function RepoDetail({ repoId }: { repoId: string }) {
                   <span className="selectable">{repo.problem}</span>
                 </div>
               )}
+              <SyncBar repo={repo} />
               <DetailNotices />
               <div className="repo__columns">
                 <section className="repo__history">

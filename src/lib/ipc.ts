@@ -8,6 +8,7 @@ import type {
   CommitDetails,
   Diff,
   DiffSpec,
+  FetchAll,
   GitInfo,
   History,
   Identity,
@@ -71,6 +72,15 @@ export const api = {
   githubSignInCancel: () => invoke<void>("github_sign_in_cancel"),
   githubOpenSignInPage: () => invoke<void>("github_open_sign_in_page"),
   githubSignOut: (id: string) => invoke<Account[]>("github_sign_out", { id }),
+  fetchRepo: (id: string) => invoke<void>("fetch_repo", { id }),
+  pullRepo: (id: string) => invoke<void>("pull_repo", { id }),
+  pushRepo: (id: string) => invoke<void>("push_repo", { id }),
+  /** Without an id, stops "Fetch all". */
+  cancelSync: (id: string | null) => invoke<void>("cancel_sync", { id }),
+  fetchAll: () => invoke<FetchAll>("fetch_all"),
+  listRepoAccounts: () => invoke<Record<string, string>>("list_repo_accounts"),
+  setRepoAccount: (id: string, account: string | null) =>
+    invoke<void>("set_repo_account", { id, account }),
 };
 
 export const onScanRepo = (handler: (repo: Repo) => void) =>

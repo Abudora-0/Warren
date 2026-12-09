@@ -171,7 +171,7 @@ export function Settings() {
             />
             <SwitchRow
               title="Work offline"
-              note="Stops every request to GitHub."
+              note="Stops every request to GitHub, and every fetch, pull and push."
               checked={settings.offline}
               onChange={(offline) => void update({ offline })}
             />
@@ -184,7 +184,7 @@ export function Settings() {
         <ShortcutsCard />
 
         <footer className="settings__footer muted">
-          <span>Warren is local-first. It contacts GitHub only after you sign in, and nowhere else.</span>
+          <span>Warren is local-first. It reaches the network only when you sign in or use Fetch, Pull and Push.</span>
         </footer>
       </div>
     </>

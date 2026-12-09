@@ -1,0 +1,46 @@
+.sync {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sync__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}
+
+.sync__buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.sync__count {
+  margin-left: 8px;
+  padding: 0 6px;
+  border: var(--border);
+  border-radius: 999px;
+  background: var(--white);
+  font-size: 12px;
+}
+
+.sync__state {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.sync__account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.sync__failed {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+}

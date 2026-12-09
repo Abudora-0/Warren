@@ -3,12 +3,15 @@ import { Sidebar } from "../app/Sidebar";
 import { Notices } from "../components/Notices";
 import { Segmented } from "../components/Segmented";
 import { StatusDot } from "../components/StatusDot";
+import { FetchAllNotice } from "../components/Sync";
 import { isActive, plural, relativeTime, repoNote } from "../lib/format";
 import { groupByOwner } from "../lib/groups";
 import { moveFocus } from "../lib/keys";
 import type { Repo, RepoStatus } from "../model";
 import { useRepos } from "../state/repos";
 import { useRouter } from "../state/router";
+import { useSettings } from "../state/settings";
+import { useSync } from "../state/sync";
 import "./BurrowMap.css";
 
 type View = "map" | "list";
@@ -190,6 +193,9 @@ function EmptyMap({ filtered, filter, query, onReset }: EmptyProps) {
 export function BurrowMap() {
   const go = useRouter((s) => s.go);
   const { repos, roots, scans, progress, scan } = useRepos();
+  const fetching = useSync((s) => s.fetchingAll);
+  const { fetchAll, cancelAll } = useSync.getState();
+  const offline = useSettings((s) => s.settings.offline);
   const [view, setView] = useState<View>("map");
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
@@ -249,6 +255,20 @@ export function BurrowMap() {
               onKeyDown={searchKeys}
             />
             <Segmented label="View" options={VIEWS} value={view} onChange={setView} />
+            {fetching ? (
+              <button className="btn" onClick={() => void cancelAll()}>
+                Stop fetching
+              </button>
+            ) : (
+              <button
+                className="btn"
+                disabled={offline}
+                title={offline ? "Working offline." : "Fetch every repo that has a remote"}
+                onClick={() => void fetchAll()}
+              >
+                Fetch all
+              </button>
+            )}
           </div>
         </header>
 
@@ -266,6 +286,7 @@ export function BurrowMap() {
         </div>
 
         <Notices />
+        <FetchAllNotice />
 
         <div className="burrow__content">
           {visible.length === 0 ? (
