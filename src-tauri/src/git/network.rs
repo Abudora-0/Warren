@@ -6,6 +6,7 @@ use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
 use super::changes;
+use super::rewrite::Lease;
 use super::runner::{Git, RemoteCall, TIMEOUT};
 use crate::error::{Result, WarrenError};
 
@@ -83,6 +84,31 @@ pub fn push(
         let args = ["push", "--quiet", "--set-upstream", remote, &branch];
         talk(git, repo, &args, access, cancel)
     }
+}
+
+/// Sends a rewritten branch. A force is only ever a lease: the remote must still hold
+/// what Warren last saw, or nothing changes. Never `--force`, never a `+` refspec.
+pub fn push_rewritten(
+    git: &Git,
+    repo: &Path,
+    lease: &Lease,
+    access: &Access,
+    cancel: &AtomicBool,
+) -> Result<()> {
+    let refspec = format!("refs/heads/{}:{}", lease.branch, lease.merge);
+    if !lease.forced {
+        let args = ["push", "--quiet", lease.remote.as_str(), refspec.as_str()];
+        return talk(git, repo, &args, access, cancel);
+    }
+    let expect = format!("--force-with-lease={}:{}", lease.merge, lease.expected);
+    let args = [
+        "push",
+        "--quiet",
+        expect.as_str(),
+        lease.remote.as_str(),
+        refspec.as_str(),
+    ];
+    talk(git, repo, &args, access, cancel)
 }
 
 fn branch(git: &Git, repo: &Path) -> Result<Option<String>> {
@@ -222,6 +248,11 @@ fn explain(text: &str, warren: bool) -> WarrenError {
         "Could not read from remote repository",
     ]) {
         return WarrenError::Network("Could not reach the remote. Check your connection.".into());
+    }
+    if has(&["stale info", "force-with-lease"]) {
+        return WarrenError::Invalid(
+            "The remote changed since Warren last looked, so nothing was replaced. Fetch to see what is new, then decide again.".into(),
+        );
     }
     if has(&["GH006", "protected branch"]) {
         return WarrenError::Invalid(

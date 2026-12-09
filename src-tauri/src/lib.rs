@@ -64,6 +64,7 @@ pub fn run() {
             rewrite::rewrite_message,
             rewrite::get_undo,
             rewrite::undo_rewrite,
+            rewrite::push_rewritten,
             rewrite::check_message,
             init::init_check,
             init::preview_init,

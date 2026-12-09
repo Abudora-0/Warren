@@ -324,3 +324,153 @@ fn tidies_like_git() {
     assert_eq!(tidy("\n\nA  \n\n\n\nB\n\n"), "A\n\nB");
     assert_eq!(tidy("  \n"), "");
 }
+
+/// A fixture whose three commits are on a bare remote called origin.
+struct Pushed {
+    fixture: Fixture,
+    bare: String,
+}
+
+impl Pushed {
+    fn new() -> Self {
+        let fixture = Fixture::new();
+        let bare = fixture.sandbox.bare("origin.git");
+        git(&fixture.path, &["remote", "add", "origin", &bare]);
+        git(&fixture.path, &["push", "-q", "-u", "origin", "main"]);
+        Self { fixture, bare }
+    }
+
+    /// Rewords the newest commit, which the remote already has.
+    fn reword(&self) -> Backup {
+        let request = RewriteRequest {
+            confirm_pushed: true,
+            confirm_main: true,
+            ..self.fixture.request("HEAD", "Better words")
+        };
+        rewrite(&self.fixture.git, self.fixture.repo(), &request).unwrap();
+        self.fixture.undoable().unwrap()
+    }
+
+    fn lease(&self, backup: &Backup) -> Result<Lease> {
+        lease(&self.fixture.git, self.fixture.repo(), &backup.id)
+    }
+
+    fn push(&self, lease: &Lease) -> Result<()> {
+        use crate::git::network::{push_rewritten, Access};
+        let access = Access::default();
+        let cancel = std::sync::atomic::AtomicBool::new(false);
+        push_rewritten(
+            &self.fixture.git,
+            self.fixture.repo(),
+            lease,
+            &access,
+            &cancel,
+        )
+    }
+
+    fn remote_tip(&self) -> String {
+        rev_parse(&self.fixture.git, Path::new(&self.bare), "main").unwrap()
+    }
+
+    /// Someone else adds a commit to the remote.
+    fn someone_else_pushes(&self) -> String {
+        let other = self.fixture.sandbox.folder("other");
+        git(&other, &["clone", "-q", &self.bare, "."]);
+        git(&other, &["config", "user.name", "Other"]);
+        git(&other, &["config", "user.email", "other@example.com"]);
+        self.fixture.sandbox.write(&other, "theirs", "x");
+        git(&other, &["add", "-A"]);
+        git(&other, &["commit", "-qm", "Theirs"]);
+        git(&other, &["push", "-q"]);
+        self.remote_tip()
+    }
+}
+
+#[test]
+fn replaces_the_pushed_commit_with_a_lease_and_then_the_remote_matches() {
+    let pushed = Pushed::new();
+    let backup = pushed.reword();
+    assert!(backup.force_needed && !backup.pushed);
+
+    let lease = pushed.lease(&backup).unwrap();
+    assert!(lease.forced);
+    assert_eq!(
+        lease.expected,
+        rev_parse(
+            &pushed.fixture.git,
+            pushed.fixture.repo(),
+            &format!("{BACKUPS}{}", backup.id)
+        )
+        .unwrap()
+    );
+    pushed.push(&lease).unwrap();
+
+    assert_eq!(pushed.remote_tip(), pushed.fixture.sha("HEAD"));
+    let after = pushed.fixture.undoable().unwrap();
+    assert!(after.pushed && !after.force_needed);
+}
+
+#[test]
+fn leaves_the_remote_alone_when_it_moved_since_the_last_fetch() {
+    let pushed = Pushed::new();
+    let backup = pushed.reword();
+    let lease = pushed.lease(&backup).unwrap();
+    // Their commit arrived after Warren last looked, so the lease no longer holds.
+    let theirs = pushed.someone_else_pushes();
+
+    let error = pushed.push(&lease).unwrap_err();
+
+    assert!(error.to_string().contains("changed since"), "{error}");
+    assert_eq!(pushed.remote_tip(), theirs);
+}
+
+#[test]
+fn refuses_to_overwrite_commits_that_were_fetched_but_are_not_yours() {
+    let pushed = Pushed::new();
+    let backup = pushed.reword();
+    let theirs = pushed.someone_else_pushes();
+    git(&pushed.fixture.path, &["fetch", "-q"]);
+
+    let error = pushed.lease(&backup).unwrap_err();
+
+    assert!(error.to_string().contains("will not overwrite"), "{error}");
+    assert_eq!(pushed.remote_tip(), theirs);
+}
+
+#[test]
+fn needs_no_force_when_the_rewrite_only_touched_unpushed_commits() {
+    let pushed = Pushed::new();
+    pushed.fixture.commit("Four");
+    let request = pushed.fixture.request("HEAD", "Four, reworded");
+    rewrite(&pushed.fixture.git, pushed.fixture.repo(), &request).unwrap();
+    let backup = pushed.fixture.undoable().unwrap();
+    assert!(!backup.force_needed);
+
+    let lease = pushed.lease(&backup).unwrap();
+    assert!(!lease.forced);
+    pushed.push(&lease).unwrap();
+
+    assert_eq!(pushed.remote_tip(), pushed.fixture.sha("HEAD"));
+}
+
+#[test]
+fn only_the_latest_untouched_rewrite_can_be_pushed() {
+    let pushed = Pushed::new();
+    let backup = pushed.reword();
+    pushed.fixture.commit("Five");
+
+    let error = pushed.lease(&backup).unwrap_err();
+
+    assert!(error.to_string().contains("changed since"), "{error}");
+}
+
+#[test]
+fn needs_an_upstream_that_warren_has_seen() {
+    let fixture = Fixture::new();
+    fixture.rewrite("HEAD", "x").unwrap();
+    let backup = fixture.undoable().unwrap();
+
+    let error = lease(&fixture.git, fixture.repo(), &backup.id).unwrap_err();
+
+    assert!(error.to_string().contains("no upstream"), "{error}");
+}

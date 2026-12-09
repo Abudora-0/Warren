@@ -223,7 +223,7 @@ fn remote_of(repo: &Repo) -> Result<&Remote> {
 }
 
 /// A remote that is a folder on disk never leaves this PC.
-fn reaches_network(remote: &Remote) -> bool {
+pub(super) fn reaches_network(remote: &Remote) -> bool {
     !remote.host.is_empty()
 }
 
@@ -247,7 +247,7 @@ fn without_port(host: &str) -> &str {
     host.split(':').next().unwrap_or(host)
 }
 
-fn access_for(state: &AppState, repo: &Repo, remote: &Remote) -> Result<Access> {
+pub(super) fn access_for(state: &AppState, repo: &Repo, remote: &Remote) -> Result<Access> {
     let chosen = state.store.repo_accounts()?.remove(&repo.id);
     let accounts = state.store.accounts()?;
     let Some(account) = chosen_account(remote, chosen.as_deref(), &accounts) else {

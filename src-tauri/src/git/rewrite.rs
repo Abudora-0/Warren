@@ -123,14 +123,94 @@ pub fn undoable(git: &Git, repo: &Path) -> Result<Option<Backup>> {
         return Ok(None);
     }
     let (_, created_at) = split_id(&id).expect("matched above");
+    let pushed = is_pushed(git, repo, &head)?;
     Ok(Some(Backup {
         branch,
         created_at,
         before: short(&before),
         after: short(&head),
-        pushed: is_pushed(git, repo, &head)?,
+        pushed,
+        force_needed: !pushed && is_pushed(git, repo, &before)?,
         id,
     }))
+}
+
+/// What a push of a rewritten branch needs: where it goes and what the remote may hold.
+#[derive(Debug, PartialEq)]
+pub struct Lease {
+    pub branch: String,
+    pub remote: String,
+    /// The branch as the remote names it, `refs/heads/<name>`.
+    pub merge: String,
+    /// What the remote branch held when Warren last looked. The push fails if it holds more.
+    pub expected: String,
+    /// False when the new tip simply follows the remote's, so no force is needed.
+    pub forced: bool,
+}
+
+/// Works out the push for the latest rewrite, and refuses any that could lose commits.
+/// The remote branch may only hold commits the old tip also had.
+pub fn lease(git: &Git, repo: &Path, id: &str) -> Result<Lease> {
+    let backup = undoable(git, repo)?
+        .filter(|backup| backup.id == id)
+        .ok_or_else(|| {
+            WarrenError::Invalid(
+                "This rewrite can no longer be pushed from here: the branch has changed since."
+                    .into(),
+            )
+        })?;
+    let branch = backup.branch;
+    let setting = |key: &str| -> Result<Option<String>> {
+        let name = format!("branch.{branch}.{key}");
+        let output = git.query(repo, &["config", "--get", &name])?;
+        Ok(Some(String::from_utf8_lossy(&output).trim().to_string()).filter(|v| !v.is_empty()))
+    };
+    let (Some(remote), Some(merge)) = (setting("remote")?, setting("merge")?) else {
+        return Err(WarrenError::Invalid(
+            "This branch has no upstream, so there is nowhere to push it.".into(),
+        ));
+    };
+    let Some(name) = merge.strip_prefix("refs/heads/") else {
+        return Err(WarrenError::Invalid(
+            "This branch tracks something other than a branch.".into(),
+        ));
+    };
+    // A name that looks like an option must never reach the push command.
+    if remote.starts_with('-') || remote == "." {
+        return Err(WarrenError::Invalid(
+            "Warren cannot push to that remote.".into(),
+        ));
+    }
+    let expected =
+        rev_parse(git, repo, &format!("refs/remotes/{remote}/{name}")).map_err(|_| {
+            WarrenError::Invalid(format!(
+                "Warren has not seen {remote}/{name} yet. Fetch first."
+            ))
+        })?;
+    let head = rev_parse(git, repo, "HEAD")?;
+    let before = rev_parse(git, repo, &format!("{BACKUPS}{id}"))?;
+    if expected == head {
+        return Err(WarrenError::Invalid("The remote already has this.".into()));
+    }
+    let forced = !is_ancestor(git, repo, &expected, &head)?;
+    if forced && !is_ancestor(git, repo, &expected, &before)? {
+        return Err(WarrenError::Invalid(format!(
+            "{remote}/{name} has commits that your old version did not have. Warren will not overwrite them. Fetch, then merge or rebase in a terminal."
+        )));
+    }
+    Ok(Lease {
+        branch,
+        remote,
+        merge: merge.clone(),
+        expected,
+        forced,
+    })
+}
+
+/// Whether everything in `older` is also in `newer`.
+fn is_ancestor(git: &Git, repo: &Path, older: &str, newer: &str) -> Result<bool> {
+    let range = format!("{newer}..{older}");
+    Ok(run(git, repo, &["rev-list", "--max-count=1", &range])?.is_empty())
 }
 
 /// Moves the branch back to the backup. Files and staged changes stay as they are.

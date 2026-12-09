@@ -15,4 +15,8 @@ before: string, after: string, createdAt: number,
 /**
  * The rewritten commits have been pushed since.
  */
-pushed: boolean, };
+pushed: boolean, 
+/**
+ * The old commits are on a remote and the new ones are not, so pushing needs a force.
+ */
+forceNeeded: boolean, };

@@ -589,6 +589,20 @@ pub struct Backup {
     pub created_at: i64,
     /// The rewritten commits have been pushed since.
     pub pushed: bool,
+    /// The old commits are on a remote and the new ones are not, so pushing needs a force.
+    pub force_needed: bool,
+}
+
+/// Permission to replace the commits on a remote with the rewritten ones.
+#[derive(Deserialize, TS, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct PushRewritten {
+    /// The backup the rewrite left, which names what is being pushed.
+    pub backup: String,
+    pub understood: bool,
+    /// The second confirmation, needed on main and master.
+    pub confirmed_main: bool,
 }
 
 #[derive(Serialize, TS, Clone, Debug)]
