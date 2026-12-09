@@ -1,0 +1,48 @@
+.github__waiting {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border: var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--butter);
+}
+
+.github__code {
+  align-self: flex-start;
+  padding: 6px 14px;
+  border: var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--white);
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+}
+
+.github__accounts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.github__accounts li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border: var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--white);
+}
+
+.github__login {
+  font-weight: 600;
+}
+
+.github__out {
+  margin-left: auto;
+}
+
+.github__note {
+  font-size: 12px;
+}

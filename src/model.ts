@@ -1,4 +1,5 @@
 // Types owned by Rust. `pnpm test:rust` regenerates ./bindings.
+export type { Account } from "./bindings/Account";
 export type { Backup } from "./bindings/Backup";
 export type { BranchName } from "./bindings/BranchName";
 export type { ChangedFile } from "./bindings/ChangedFile";
@@ -33,6 +34,7 @@ export type { Rewritten } from "./bindings/Rewritten";
 export type { ScanProgress } from "./bindings/ScanProgress";
 export type { ScanSummary } from "./bindings/ScanSummary";
 export type { Settings } from "./bindings/Settings";
+export type { SignIn } from "./bindings/SignIn";
 export type { SizedPath } from "./bindings/SizedPath";
 export type { StepState } from "./bindings/StepState";
 export type { Template } from "./bindings/Template";

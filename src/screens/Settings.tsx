@@ -1,5 +1,6 @@
 import { SHORTCUTS } from "../app/shortcuts";
 import { Sidebar } from "../app/Sidebar";
+import { GitHubCard } from "../components/GitHubCard";
 import { Notices } from "../components/Notices";
 import { BRANCH_OPTIONS, Segmented } from "../components/Segmented";
 import { SwitchRow } from "../components/Switch";
@@ -168,15 +169,22 @@ export function Settings() {
               checked={settings.warnBeforeRewrite}
               onChange={(warnBeforeRewrite) => void update({ warnBeforeRewrite })}
             />
+            <SwitchRow
+              title="Work offline"
+              note="Stops every request to GitHub."
+              checked={settings.offline}
+              onChange={(offline) => void update({ offline })}
+            />
           </section>
           <GitCard />
         </div>
 
+        <GitHubCard />
+
         <ShortcutsCard />
 
         <footer className="settings__footer muted">
-          <span className="pill pill--quiet">GitHub accounts: coming in v1.1</span>
-          <span>Warren is local-first and sends nothing anywhere.</span>
+          <span>Warren is local-first. It contacts GitHub only after you sign in, and nowhere else.</span>
         </footer>
       </div>
     </>

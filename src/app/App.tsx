@@ -9,6 +9,7 @@ import { InitDetails } from "../screens/init/InitDetails";
 import { InitDone } from "../screens/init/InitDone";
 import { RepoDetail } from "../screens/RepoDetail";
 import { Settings } from "../screens/Settings";
+import { useAccounts } from "../state/accounts";
 import { useDetail } from "../state/detail";
 import { useRepos } from "../state/repos";
 import { useRouter, type Route } from "../state/router";
@@ -48,6 +49,7 @@ function Screen({ route }: { route: Route }) {
 export function App() {
   const route = useRouter((s) => s.route);
   const boot = useRepos((s) => s.boot);
+  const bootAccounts = useAccounts((s) => s.boot);
 
   const open = useDetail((s) => s.open);
   // Moving between the screens of one repo keeps it loaded and watched.
@@ -56,7 +58,8 @@ export function App() {
 
   useEffect(() => {
     void boot();
-  }, [boot]);
+    void bootAccounts();
+  }, [boot, bootAccounts]);
 
   useEffect(() => {
     void open(openId);

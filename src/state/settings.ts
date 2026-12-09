@@ -32,6 +32,7 @@ export const useSettings = create<SettingsState>((set, get) => {
       liveWatch: true,
       startWithWindows: false,
       warnBeforeRewrite: true,
+      offline: false,
     },
     error: null,
     load: async () => set({ settings: await api.getSettings() }),

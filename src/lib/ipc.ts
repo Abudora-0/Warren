@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import type {
+  Account,
   Backup,
   Changes,
   CommitDetails,
@@ -22,6 +23,7 @@ import type {
   ScanProgress,
   ScanSummary,
   Settings,
+  SignIn,
 } from "../model";
 
 export const api = {
@@ -64,6 +66,11 @@ export const api = {
   setSettings: (settings: Settings) => invoke<void>("set_settings", { settings }),
   detectGit: () => invoke<GitInfo>("detect_git"),
   openGitDownload: () => invoke<void>("open_git_download"),
+  listAccounts: () => invoke<Account[]>("list_accounts"),
+  githubSignInStart: () => invoke<SignIn>("github_sign_in_start"),
+  githubSignInCancel: () => invoke<void>("github_sign_in_cancel"),
+  githubOpenSignInPage: () => invoke<void>("github_open_sign_in_page"),
+  githubSignOut: (id: string) => invoke<Account[]>("github_sign_out", { id }),
 };
 
 export const onScanRepo = (handler: (repo: Repo) => void) =>
@@ -77,6 +84,12 @@ export const onRepoUpdated = (handler: (repo: Repo) => void) =>
 
 export const onRepoRemoved = (handler: (id: string) => void) =>
   listen<string>("repo:removed", (event) => handler(event.payload));
+
+export const onSignedIn = (handler: (account: Account) => void) =>
+  listen<Account>("github:signed-in", (event) => handler(event.payload));
+
+export const onSignInFailed = (handler: (message: string) => void) =>
+  listen<string>("github:sign-in-failed", (event) => handler(event.payload));
 
 export const pickFolder = (title = "Choose a folder to watch") =>
   open({ directory: true, title });
