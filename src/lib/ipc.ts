@@ -20,6 +20,7 @@ import type {
   PublishPlan,
   PublishReport,
   PublishRequest,
+  PushRewritten,
   Repo,
   RewritePlan,
   RewriteRequest,
@@ -59,6 +60,8 @@ export const api = {
     invoke<Rewritten>("rewrite_message", { id, request }),
   getUndo: (id: string) => invoke<Backup | null>("get_undo", { id }),
   undoRewrite: (id: string, backup: string) => invoke<void>("undo_rewrite", { id, backup }),
+  pushRewritten: (id: string, request: PushRewritten) =>
+    invoke<void>("push_rewritten", { id, request }),
   initCheck: (path: string) => invoke<InitCheck>("init_check", { path }),
   previewInit: (path: string, options: InitOptions) =>
     invoke<InitPlan>("preview_init", { path, options }),

@@ -13,7 +13,7 @@ const UNCONFIRMED = { pushed: false, main: false, committer: false };
 function consequences(plan: RewritePlan): string {
   const safety = "Warren saves a backup ref first and you can undo it.";
   if (plan.pushed) {
-    return `This commit is already pushed. After rewording it your branch and the remote disagree until you force push, and anyone who pulled it has to catch up. Warren never pushes for you. ${safety}`;
+    return `This commit is already pushed. After rewording it your branch and the remote disagree until you force push, and anyone who pulled it has to catch up. Warren pushes only when you ask, and only with a lease that fails if the remote has moved.${safety}`;
   }
   if (plan.latest) return `This commit is not pushed yet, so rewording is safe. ${safety}`;
   return `${plural(plan.commits, "commit")} will get new hashes, this one included. None of them are pushed. ${safety}`;

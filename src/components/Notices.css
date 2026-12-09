@@ -26,3 +26,11 @@
   overflow: auto;
   white-space: pre-wrap;
 }
+
+.undo-push__check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-weight: 600;
+}

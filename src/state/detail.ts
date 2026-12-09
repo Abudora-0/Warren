@@ -47,6 +47,8 @@ interface DetailState {
   rewrite: (request: RewriteRequest) => Promise<Rewritten | null>;
   /** Resolves to whether the rewrite was taken back. */
   undoRewrite: () => Promise<boolean>;
+  /** Sends the rewrite to its remote. Failures show in the repo's error notice. */
+  pushRewritten: (confirmedMain: boolean) => Promise<void>;
   dismissUndo: (key: string) => void;
 }
 
@@ -249,6 +251,15 @@ export const useDetail = create<DetailState>((set, get) => {
         });
       }
       return undone;
+    },
+
+    pushRewritten: async (confirmedMain) => {
+      const backup = get().undo;
+      if (!backup) return;
+      await act(async (id) => {
+        await api.pushRewritten(id, { backup: backup.id, understood: true, confirmedMain });
+        await loadHistory(id);
+      });
     },
 
     dismissUndo: (key) => set((s) => ({ dismissedUndos: [...s.dismissedUndos, key] })),

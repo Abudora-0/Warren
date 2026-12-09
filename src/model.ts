@@ -29,6 +29,7 @@ export type { NewIdentity } from "./bindings/NewIdentity";
 export type { PublishPlan } from "./bindings/PublishPlan";
 export type { PublishReport } from "./bindings/PublishReport";
 export type { PublishRequest } from "./bindings/PublishRequest";
+export type { PushRewritten } from "./bindings/PushRewritten";
 export type { Remote } from "./bindings/Remote";
 export type { Repo } from "./bindings/Repo";
 export type { RepoStatus } from "./bindings/RepoStatus";
