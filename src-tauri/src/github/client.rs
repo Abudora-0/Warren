@@ -64,8 +64,12 @@ pub struct Http {
 
 impl Http {
     pub fn new() -> Self {
+        Self::with_timeout(TIMEOUT)
+    }
+
+    fn with_timeout(timeout: Duration) -> Self {
         let config = Agent::config_builder()
-            .timeout_global(Some(TIMEOUT))
+            .timeout_global(Some(timeout))
             // GitHub explains its refusals in the body, so a 4xx is an answer, not a failure.
             .http_status_as_error(false)
             .user_agent("Warren")
@@ -149,4 +153,84 @@ fn unreachable(error: ureq::Error) -> WarrenError {
         other => format!("Could not reach GitHub. {other}"),
     };
     WarrenError::Network(message)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::io::{Read, Write};
+    use std::net::TcpListener;
+    use std::thread;
+
+    use super::*;
+
+    fn message(result: Result<Reply>) -> String {
+        match result {
+            Err(WarrenError::Network(message)) => message,
+            Err(other) => panic!("expected a network error, got {other}"),
+            Ok(reply) => panic!("expected a network error, got status {}", reply.status),
+        }
+    }
+
+    #[test]
+    fn a_closed_port_says_it_could_not_reach_github() {
+        // Bind and drop, so the port is known to be free and nothing listens on it.
+        let port = TcpListener::bind("127.0.0.1:0")
+            .unwrap()
+            .local_addr()
+            .unwrap()
+            .port();
+
+        let said = message(Http::new().get(&format!("http://127.0.0.1:{port}/user"), "gho_secret"));
+
+        assert!(said.starts_with("Could not reach GitHub."), "{said}");
+        assert!(!said.contains("gho_secret"), "{said}");
+    }
+
+    #[test]
+    fn a_server_that_never_answers_ends_within_the_timeout() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        thread::spawn(move || {
+            // Takes the request and then says nothing.
+            for stream in listener.incoming().flatten() {
+                let mut stream = stream;
+                let _ = stream.read(&mut [0; 1024]);
+                thread::sleep(Duration::from_secs(3));
+            }
+        });
+        let started = std::time::Instant::now();
+
+        let http = Http::with_timeout(Duration::from_millis(400));
+        let said = message(http.get(&format!("http://127.0.0.1:{port}/user"), "gho_secret"));
+
+        assert!(started.elapsed() < Duration::from_secs(2));
+        assert!(said.contains("did not answer in time"), "{said}");
+    }
+
+    #[test]
+    fn an_answer_that_is_not_json_is_reported_not_trusted() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        thread::spawn(move || {
+            if let Ok((mut stream, _)) = listener.accept() {
+                let _ = stream.read(&mut [0; 1024]);
+                let body = "<html>captive portal</html>";
+                let _ = write!(
+                    stream,
+                    "HTTP/1.1 200 OK
+Content-Type: text/html
+Content-Length: {}
+Connection: close
+
+{body}",
+                    body.len()
+                );
+            }
+        });
+
+        let said = message(Http::new().get(&format!("http://127.0.0.1:{port}/user"), "gho_secret"));
+
+        assert!(said.contains("could not read"), "{said}");
+        assert!(!said.contains("captive"), "{said}");
+    }
 }

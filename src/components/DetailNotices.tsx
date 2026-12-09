@@ -17,6 +17,7 @@ function UndoNotice({ backup, dismissKey }: { backup: Backup; dismissKey: string
   const { route, go } = useRouter();
   const defaultBranch = useSettings((s) => s.settings.defaultBranch);
   const cancelSync = useSync((s) => s.cancel);
+  const offline = useSettings((s) => s.settings.offline);
   const [asking, setAsking] = useState<Asking>(null);
   const [understood, setUnderstood] = useState(false);
 
@@ -84,7 +85,7 @@ function UndoNotice({ backup, dismissKey }: { backup: Backup; dismissKey: string
         </button>
         <button
           className="link-btn link-btn--danger"
-          disabled={!understood || busy}
+          disabled={!understood || busy || offline}
           onClick={() => (shared ? setAsking("pushMain") : void push(false))}
         >
           {busy ? "Pushing" : shared ? "Continue" : "Push with force-with-lease"}
@@ -107,7 +108,11 @@ function UndoNotice({ backup, dismissKey }: { backup: Backup; dismissKey: string
         <button className="link-btn" onClick={close} disabled={busy} autoFocus>
           Keep the remote as it is
         </button>
-        <button className="link-btn link-btn--danger" disabled={busy} onClick={() => void push(true)}>
+        <button
+          className="link-btn link-btn--danger"
+          disabled={busy || offline}
+          onClick={() => void push(true)}
+        >
           {busy ? "Pushing" : `Yes, replace ${backup.branch}`}
         </button>
         {busy && repoId && (
@@ -128,7 +133,12 @@ function UndoNotice({ backup, dismissKey }: { backup: Backup; dismissKey: string
         {backup.forceNeeded && " The old commits are on the remote, so a normal push will be refused."}
       </span>
       {backup.forceNeeded && (
-        <button className="link-btn" onClick={() => setAsking("push")} disabled={busy}>
+        <button
+          className="link-btn"
+          onClick={() => setAsking("push")}
+          disabled={busy || offline}
+          title={offline ? "Working offline." : undefined}
+        >
           Push with force-with-lease
         </button>
       )}
