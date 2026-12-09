@@ -33,7 +33,7 @@ Inside a repo you can read the commit history, see the files in each commit and 
 
 For a folder that isn't a repo yet, Warren runs `git init`, adds a `.gitignore` from a template, writes a README and makes the first commit. It shows the commands first.
 
-It can also reword commit messages, and it spots trailer lines that AI tools add so you can strip them. Every rewrite saves a backup ref first, and you can undo it. Warren can sit in the tray while it watches your folders.
+It can also reword commit messages, and it spots trailer lines that AI tools add so you can strip them. Every rewrite saves a backup ref first, and you can undo it. If the reworded commit was already pushed, Warren can replace it on the remote with a push that only works if the remote still holds what you last fetched. Warren can sit in the tray while it watches your folders.
 
 It uses the git you already have installed. It does not bundle its own.
 
@@ -45,7 +45,7 @@ The installer isn't code signed yet, so Windows SmartScreen may warn you. Choose
 
 ## Status
 
-All six phases of v1 are built. For v1.1, GitHub sign-in, fetch, pull and push, and publishing a repo to GitHub are built. CI and release status are still planned.
+All six phases of v1 are built. For v1.1, GitHub sign-in, fetch, pull and push, and publishing a repo to GitHub, and pushing a reworded commit safely are built. CI and release status are still planned.
 
 - Spec and build order: [docs/SPEC.md](docs/SPEC.md)
 - Choices made along the way: [docs/DECISIONS.md](docs/DECISIONS.md)
