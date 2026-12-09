@@ -46,3 +46,20 @@
 .github__note {
   font-size: 12px;
 }
+
+.github__aliases {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.github__alias-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.github__alias-form .input {
+  width: 200px;
+}

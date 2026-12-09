@@ -5,6 +5,7 @@ import type {
   Account,
   Backup,
   CiAnswer,
+  ResolvedAccount,
   Changes,
   CommitDetails,
   Diff,
@@ -91,6 +92,10 @@ export const api = {
   previewPublish: (id: string, request: PublishRequest) =>
     invoke<PublishPlan>("preview_publish", { id, request }),
   listOrgs: (account: string) => invoke<string[]>("list_orgs", { account }),
+  resolveAccounts: () => invoke<Record<string, ResolvedAccount>>("resolve_accounts"),
+  listSshAliases: () => invoke<Record<string, string>>("list_ssh_aliases"),
+  setSshAlias: (alias: string, account: string | null) =>
+    invoke<Record<string, string>>("set_ssh_alias", { alias, account }),
   refreshCi: (id: string) => invoke<CiAnswer>("refresh_ci", { id }),
   openCiPage: (id: string, page: "actions" | "releases") =>
     invoke<void>("open_ci_page", { id, page }),

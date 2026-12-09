@@ -57,6 +57,13 @@ export function App() {
   const bootAccounts = useAccounts((s) => s.boot);
   const bootSync = useSync((s) => s.boot);
   const startCi = useCi((s) => s.start);
+  const loadResolved = useSync((s) => s.loadResolved);
+  // Who speaks for a repo changes with sign-ins, aliases and remotes, not with every scan.
+  const accountsKey = useAccounts((s) => s.accounts.map((a) => a.id).join(","));
+  const aliasesKey = useAccounts((s) => JSON.stringify(s.aliases));
+  const remotesKey = useRepos((s) =>
+    s.repos.map((r) => `${r.id}|${r.remote?.host}|${r.remote?.owner}`).join(";"),
+  );
 
   const open = useDetail((s) => s.open);
   // Moving between the screens of one repo keeps it loaded and watched.
@@ -69,6 +76,10 @@ export function App() {
     void bootSync();
     startCi();
   }, [boot, bootAccounts, bootSync, startCi]);
+
+  useEffect(() => {
+    void loadResolved();
+  }, [loadResolved, accountsKey, aliasesKey, remotesKey]);
 
   useEffect(() => {
     void open(openId);

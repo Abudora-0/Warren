@@ -28,6 +28,8 @@ export type { MessageCheck } from "./bindings/MessageCheck";
 export type { NewIdentity } from "./bindings/NewIdentity";
 export type { PublishPlan } from "./bindings/PublishPlan";
 export type { CiAnswer } from "./bindings/CiAnswer";
+export type { How } from "./bindings/How";
+export type { ResolvedAccount } from "./bindings/ResolvedAccount";
 export type { CiCheck } from "./bindings/CiCheck";
 export type { CiReport } from "./bindings/CiReport";
 export type { CiState } from "./bindings/CiState";

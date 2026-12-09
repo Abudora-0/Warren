@@ -7,6 +7,8 @@ const ipc = vi.hoisted(() => ({
   failed: null as null | ((message: string) => void),
   start: null as null | (() => Promise<unknown>),
   accounts: [] as unknown[],
+  aliases: {} as Record<string, string>,
+  aliasFail: null as string | null,
 }));
 
 vi.mock("../lib/ipc", () => ({
@@ -15,7 +17,18 @@ vi.mock("../lib/ipc", () => ({
     githubSignInStart: () => ipc.start!(),
     githubSignInCancel: async () => {},
     githubOpenSignInPage: async () => {},
-    githubSignOut: async () => [],
+    githubSignOut: async () => {
+      // The backend drops the aliases that pointed at the account.
+      ipc.aliases = {};
+      return [];
+    },
+    listSshAliases: async () => ipc.aliases,
+    setSshAlias: async (alias: string, account: string | null) => {
+      if (ipc.aliasFail) throw new Error(ipc.aliasFail);
+      if (account) ipc.aliases = { ...ipc.aliases, [alias]: account };
+      else delete ipc.aliases[alias];
+      return ipc.aliases;
+    },
   },
   onSignedIn: async (handler: (account: unknown) => void) => void (ipc.signedIn = handler),
   onSignInFailed: async (handler: (message: string) => void) => void (ipc.failed = handler),
@@ -31,7 +44,9 @@ beforeAll(async () => {
 
 beforeEach(() => {
   ipc.start = async () => code;
-  useAccounts.setState({ accounts: [], signIn: null, starting: false, error: null });
+  ipc.aliases = {};
+  ipc.aliasFail = null;
+  useAccounts.setState({ accounts: [], aliases: {}, signIn: null, starting: false, error: null });
 });
 
 test("shows the code, then the account once it is approved", async () => {
@@ -83,4 +98,30 @@ test("shows a refusal from the start call", async () => {
 
   expect(useAccounts.getState().error).toBe("Warren is working offline.");
   expect(useAccounts.getState().starting).toBe(false);
+});
+
+test("maps an ssh alias to an account and removes it again", async () => {
+  await useAccounts.getState().setAlias("github-work", "github.com/amy");
+  expect(useAccounts.getState().aliases).toEqual({ "github-work": "github.com/amy" });
+
+  await useAccounts.getState().setAlias("github-work", null);
+  expect(useAccounts.getState().aliases).toEqual({});
+});
+
+test("says why an alias was refused and keeps the ones it had", async () => {
+  await useAccounts.getState().setAlias("github-work", "github.com/amy");
+  ipc.aliasFail = "An alias is a host name from your ssh config.";
+
+  await useAccounts.getState().setAlias("bad alias", "github.com/amy");
+
+  expect(useAccounts.getState().error).toContain("host name");
+  expect(useAccounts.getState().aliases).toEqual({ "github-work": "github.com/amy" });
+});
+
+test("signing out drops the aliases the backend dropped", async () => {
+  await useAccounts.getState().setAlias("github-work", "github.com/amy");
+
+  await useAccounts.getState().signOut("github.com/amy");
+
+  expect(useAccounts.getState().aliases).toEqual({});
 });

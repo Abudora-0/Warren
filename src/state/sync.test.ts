@@ -5,6 +5,7 @@ const ipc = vi.hoisted(() => ({
   calls: [] as string[],
   fail: null as null | { kind: string; message: string },
   hold: null as null | Promise<void>,
+  resolved: {} as Record<string, unknown>,
 }));
 
 vi.mock("../lib/ipc", () => {
@@ -21,6 +22,7 @@ vi.mock("../lib/ipc", () => {
       cancelSync: async (id: string | null) => void ipc.calls.push(`cancel ${id}`),
       fetchAll: async () => ({ fetched: 2, skipped: 0, failed: [], stopped: false }),
       listRepoAccounts: async () => ({}),
+      resolveAccounts: async () => ipc.resolved,
       setRepoAccount: async () => {},
     },
     errorKind: (error: { kind?: string }) => error.kind ?? "",
@@ -32,6 +34,7 @@ beforeEach(() => {
   ipc.calls = [];
   ipc.fail = null;
   ipc.hold = null;
+  ipc.resolved = {};
   useSync.setState({ running: {}, failures: {}, done: {}, repoAccounts: {}, fetchAllResult: null });
 });
 
@@ -89,4 +92,19 @@ test("fetch all reports what it did", async () => {
 
   expect(useSync.getState().fetchAllResult?.fetched).toBe(2);
   expect(useSync.getState().fetchingAll).toBe(false);
+});
+
+test("remembers handing a repo to git's own sign-in as a choice of its own", async () => {
+  await useSync.getState().chooseAccount("a", "own");
+  expect(useSync.getState().repoAccounts).toEqual({ a: "own" });
+});
+
+test("works out the account again after every choice", async () => {
+  ipc.resolved = { a: { account: "github.com/amy", how: "owner" } };
+  await useSync.getState().chooseAccount("a", null);
+  expect(useSync.getState().resolved).toEqual({ a: { account: "github.com/amy", how: "owner" } });
+
+  ipc.resolved = { a: { account: "github.com/bob", how: "chosen" } };
+  await useSync.getState().chooseAccount("a", "github.com/bob");
+  expect(useSync.getState().resolved.a.account).toBe("github.com/bob");
 });

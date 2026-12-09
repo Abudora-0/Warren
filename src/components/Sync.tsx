@@ -1,3 +1,4 @@
+import { accountNote, AUTO, OWN, usableAccounts } from "../lib/accounts";
 import { relativeTime } from "../lib/format";
 import type { Repo } from "../model";
 import { useAccounts } from "../state/accounts";
@@ -6,12 +7,12 @@ import { DOING, DONE, useSync } from "../state/sync";
 import { Segmented } from "./Segmented";
 import "./Sync.css";
 
-const OWN = "";
-
 /** Fetch, pull and push for the open repo. */
 export function SyncBar({ repo }: { repo: Repo }) {
-  const { running, failures, done, repoAccounts, run, cancel, dismiss, chooseAccount } = useSync();
+  const { running, failures, done, repoAccounts, resolved, run, cancel, dismiss, chooseAccount } =
+    useSync();
   const accounts = useAccounts((s) => s.accounts);
+  const aliases = useAccounts((s) => s.aliases);
   const offline = useSettings((s) => s.settings.offline);
 
   const remote = repo.remote;
@@ -24,14 +25,16 @@ export function SyncBar({ repo }: { repo: Repo }) {
   const blocked = offline && remote.host !== "";
   const idle = !action && !blocked;
 
-  // Warren's sign-in only travels over https, to the host it belongs to.
-  const usable = remote.url.startsWith("https://")
-    ? accounts.filter((account) => account.host.split(":")[0] === remote.host)
-    : [];
-  const chosen = usable.some((account) => account.id === repoAccounts[repo.id])
-    ? repoAccounts[repo.id]
-    : OWN;
+  const usable = usableAccounts(repo, accounts, aliases);
+  const stored = repoAccounts[repo.id];
+  const chosen = stored === OWN ? OWN : usable.some((a) => a.id === stored) ? stored : AUTO;
+  const found = resolved[repo.id];
+  const using = accounts.find((account) => account.id === found?.account);
   const options = [
+    {
+      value: AUTO,
+      label: using && found?.how !== "chosen" ? `Automatic (${using.login})` : "Automatic",
+    },
     { value: OWN, label: "Git's own" },
     ...usable.map((account) => ({ value: account.id, label: account.login })),
   ];
@@ -82,16 +85,20 @@ export function SyncBar({ repo }: { repo: Repo }) {
 
         {usable.length > 0 && (
           <div className="sync__account">
-            <span className="muted">Sign in with</span>
+            <span className="muted">Account</span>
             <Segmented
-              label="Sign in with"
+              label="Account"
               options={options}
               value={chosen}
-              onChange={(value) => void chooseAccount(repo.id, value === OWN ? null : value)}
+              onChange={(value) => void chooseAccount(repo.id, value === AUTO ? null : value)}
             />
           </div>
         )}
       </div>
+
+      {usable.length > 0 && (
+        <p className="muted sync__hint">{accountNote(repo, using, found?.how, chosen)}</p>
+      )}
 
       {failure && (
         <div className="notice notice--error" role="alert">

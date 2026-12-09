@@ -25,6 +25,8 @@ vi.mock("../lib/ipc", () => ({
     fetchRepo: async () => {},
     pullRepo: async () => {},
     listRepoAccounts: async () => ({}),
+    resolveAccounts: async () => ({}),
+    listSshAliases: async () => ({}),
   },
   errorKind: (error: { kind?: string }) => error.kind ?? "",
   errorMessage: (error: { message?: string }) => error.message ?? String(error),

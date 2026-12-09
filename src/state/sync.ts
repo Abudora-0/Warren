@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { api, errorKind, errorMessage } from "../lib/ipc";
-import type { FetchAll } from "../model";
+import type { FetchAll, ResolvedAccount } from "../model";
 
 export type SyncAction = "fetch" | "pull" | "push";
 
@@ -23,8 +23,10 @@ interface SyncState {
   failures: Record<string, string>;
   /** The last thing that worked, by repo id, with when (seconds). */
   done: Record<string, { action: SyncAction; at: number }>;
-  /** The account each repo signs in with. Repos not listed use git's own. */
+  /** What was chosen for each repo: an account id, or "own" for git's own. Others are automatic. */
   repoAccounts: Record<string, string>;
+  /** The account that speaks for each repo, and how it was found. Repos not listed have none. */
+  resolved: Record<string, ResolvedAccount>;
   fetchingAll: boolean;
   fetchAllResult: FetchAll | null;
   fetchAllError: string | null;
@@ -32,7 +34,9 @@ interface SyncState {
   run: (repoId: string, action: SyncAction) => Promise<void>;
   cancel: (repoId: string) => Promise<void>;
   dismiss: (repoId: string) => void;
-  chooseAccount: (repoId: string, account: string | null) => Promise<void>;
+  /** `null` goes back to automatic. */
+  chooseAccount: (repoId: string, choice: string | null) => Promise<void>;
+  loadResolved: () => Promise<void>;
   fetchAll: () => Promise<void>;
   cancelAll: () => Promise<void>;
   dismissFetchAll: () => void;
@@ -54,6 +58,7 @@ export const useSync = create<SyncState>((set, get) => ({
   failures: {},
   done: {},
   repoAccounts: {},
+  resolved: {},
   fetchingAll: false,
   fetchAllResult: null,
   fetchAllError: null,
@@ -63,6 +68,15 @@ export const useSync = create<SyncState>((set, get) => ({
       set({ repoAccounts: await api.listRepoAccounts() });
     } catch (error) {
       console.error("could not read repo accounts", error);
+    }
+    await get().loadResolved();
+  },
+
+  loadResolved: async () => {
+    try {
+      set({ resolved: await api.resolveAccounts() });
+    } catch (error) {
+      console.error("could not work out repo accounts", error);
     }
   },
 
@@ -92,15 +106,16 @@ export const useSync = create<SyncState>((set, get) => ({
 
   dismiss: (repoId) => set((s) => ({ failures: without(s.failures, repoId) })),
 
-  chooseAccount: async (repoId, account) => {
+  chooseAccount: async (repoId, choice) => {
     try {
-      await api.setRepoAccount(repoId, account);
+      await api.setRepoAccount(repoId, choice);
       set((s) => ({
-        repoAccounts: account
-          ? { ...s.repoAccounts, [repoId]: account }
+        repoAccounts: choice
+          ? { ...s.repoAccounts, [repoId]: choice }
           : without(s.repoAccounts, repoId),
         failures: without(s.failures, repoId),
       }));
+      await get().loadResolved();
     } catch (error) {
       set((s) => ({ failures: { ...s.failures, [repoId]: errorMessage(error) } }));
     }

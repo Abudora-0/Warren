@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { usableAccounts } from "../lib/accounts";
 import { CI_LABEL, clock } from "../lib/ci";
 import { relativeTime } from "../lib/format";
 import type { CiState, Repo } from "../model";
@@ -49,29 +50,31 @@ export function ReleaseChip({ repoId }: { repoId: string }) {
 export function CiRow({ repo }: { repo: Repo }) {
   const { reports, errors, limitedUntil, refresh } = useCi();
   const accounts = useAccounts((s) => s.accounts);
-  const chosen = useSync((s) => s.repoAccounts[repo.id]);
+  const aliases = useAccounts((s) => s.aliases);
+  const resolved = useSync((s) => s.resolved[repo.id]);
   const offline = useSettings((s) => s.settings.offline);
   const report = reports[repo.id];
   const host = repo.remote?.host ?? "";
   const holding = limitedUntil !== null && limitedUntil * 1000 > Date.now();
-  const onHost = accounts.some((account) => account.host.split(":")[0] === host);
+  const using = accounts.find((account) => account.id === resolved?.account);
+  const canUse = usableAccounts(repo, accounts, aliases).length > 0;
 
   // The open repo is looked at often. Answers that did not change cost nothing.
   useEffect(() => {
-    if (!chosen) return;
+    if (!resolved) return;
     void refresh(repo.id);
     const timer = setInterval(() => {
       if (!document.hidden) void refresh(repo.id);
     }, OPEN_MS);
     return () => clearInterval(timer);
-  }, [repo.id, chosen, repo.headSha, repo.ahead, offline, refresh]);
+  }, [repo.id, resolved?.account, repo.headSha, repo.ahead, offline, refresh]);
 
-  if (!host || !onHost || !repo.remote?.url.startsWith("https://")) return null;
+  if (!host || !canUse) return null;
 
-  if (!chosen) {
+  if (!resolved) {
     return (
       <p className="muted ci__note">
-        Choose an account above to see this repo's checks and latest release.
+        No account matches this repo's owner. Choose one above to see its checks and latest release.
       </p>
     );
   }
@@ -113,6 +116,9 @@ export function CiRow({ repo }: { repo: Repo }) {
             <li key={check.name}>{check.name}</li>
           ))}
         </ul>
+      )}
+      {using && (
+        <p className="muted ci__note">Read as {using.login}.</p>
       )}
       {holding && (
         <p className="muted ci__note" role="status">

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useAccounts } from "../state/accounts";
+import { Segmented } from "./Segmented";
 import { useSettings } from "../state/settings";
 import "./GitHubCard.css";
 
@@ -32,6 +33,77 @@ function WaitingForApproval() {
           Cancel
         </button>
       </div>
+    </div>
+  );
+}
+
+/** Maps host names from the person's ssh config to an account. */
+function SshAliases() {
+  const { accounts, aliases, setAlias } = useAccounts();
+  const [alias, setName] = useState("");
+  const [chosen, setChosen] = useState("");
+  const account = accounts.find((item) => item.id === chosen) ?? accounts[0];
+  const entries = Object.entries(aliases).sort(([a], [b]) => a.localeCompare(b));
+
+  const add = async () => {
+    if (!alias.trim() || !account) return;
+    await setAlias(alias, account.id);
+    setName("");
+  };
+
+  return (
+    <div className="github__aliases">
+      <h3 className="field__label">SSH aliases</h3>
+      <p className="muted github__note">
+        If your ssh config has a host name such as github-work for another GitHub login, map it here
+        and Warren reads that repo's checks as that account. Git still uses your SSH keys.
+      </p>
+      {entries.length > 0 && (
+        <ul className="github__accounts">
+          {entries.map(([name, id]) => (
+            <li key={name}>
+              <span className="mono">{name}</span>
+              <span className="muted">is</span>
+              <span className="github__login">
+                {accounts.find((item) => item.id === id)?.login ?? id}
+              </span>
+              <button
+                className="link-btn link-btn--danger github__out"
+                aria-label={`Remove alias ${name}`}
+                onClick={() => void setAlias(name, null)}
+              >
+                Remove
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <form
+        className="github__alias-form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void add();
+        }}
+      >
+        <input
+          className="input mono"
+          aria-label="SSH alias"
+          placeholder="github-work"
+          value={alias}
+          onChange={(event) => setName(event.target.value)}
+        />
+        {accounts.length > 1 && (
+          <Segmented
+            label="Account for the alias"
+            options={accounts.map((item) => ({ value: item.id, label: item.login }))}
+            value={account?.id ?? ""}
+            onChange={setChosen}
+          />
+        )}
+        <button className="btn" type="submit" disabled={!alias.trim()}>
+          Map alias
+        </button>
+      </form>
     </div>
   );
 }
@@ -87,6 +159,7 @@ export function GitHubCard() {
           ))}
         </ul>
       )}
+      {accounts.length > 0 && <SshAliases />}
       {accounts.length > 0 && (
         <p className="muted github__note">
           Signing out forgets the sign-in on this PC. To cancel it on GitHub too, remove Warren under Settings, then Applications, on github.com.

@@ -5,6 +5,8 @@ import type { Account, SignIn } from "../model";
 
 interface AccountsState {
   accounts: Account[];
+  /** SSH aliases from the person's ssh config, mapped to an account id. */
+  aliases: Record<string, string>;
   /** The code to approve on GitHub, while a sign-in is waiting. */
   signIn: SignIn | null;
   starting: boolean;
@@ -14,6 +16,8 @@ interface AccountsState {
   cancel: () => Promise<void>;
   openPage: () => Promise<void>;
   signOut: (id: string) => Promise<void>;
+  /** `null` removes the mapping. */
+  setAlias: (alias: string, account: string | null) => Promise<void>;
 }
 
 export const useAccounts = create<AccountsState>((set, get) => {
@@ -31,6 +35,7 @@ export const useAccounts = create<AccountsState>((set, get) => {
 
   return {
     accounts: [],
+    aliases: {},
     signIn: null,
     starting: false,
     error: null,
@@ -48,7 +53,7 @@ export const useAccounts = create<AccountsState>((set, get) => {
           finished++;
           set({ signIn: null, error: message });
         });
-        set({ accounts: await api.listAccounts() });
+        set({ accounts: await api.listAccounts(), aliases: await api.listSshAliases() });
       });
     },
 
@@ -69,9 +74,16 @@ export const useAccounts = create<AccountsState>((set, get) => {
 
     openPage: () => attempt(() => api.githubOpenSignInPage()),
 
+    setAlias: (alias, account) =>
+      attempt(async () => {
+        set({ aliases: await api.setSshAlias(alias, account), error: null });
+      }),
+
     signOut: (id) =>
       attempt(async () => {
         set({ accounts: await api.githubSignOut(id), error: null });
+        // Aliases that pointed at the account went with it.
+        set({ aliases: await api.listSshAliases() });
         // What a removed sign-in could see should not stay on screen.
         useCi.getState().forget();
       }),

@@ -44,3 +44,8 @@
   margin-top: 4px;
   font-size: 12px;
 }
+
+.sync__hint {
+  margin: 0;
+  font-size: 13px;
+}
