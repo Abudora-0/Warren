@@ -45,7 +45,7 @@ The installer isn't code signed yet, so Windows SmartScreen may warn you. Choose
 
 ## Status
 
-All six phases of v1 are built. For v1.1, GitHub sign-in, fetch, pull and push, and publishing a repo to GitHub, pushing a reworded commit safely, and CI and release status are built. Multiple accounts per repo and the release polish are still planned.
+All six phases of v1 are built. For v1.1, GitHub sign-in, fetch, pull and push, and publishing a repo to GitHub, pushing a reworded commit safely, and CI and release status are built. several GitHub accounts, each picked per repo from its owner, an SSH alias or your choice, are built too. Only the release polish is still planned.
 
 - Spec and build order: [docs/SPEC.md](docs/SPEC.md)
 - Choices made along the way: [docs/DECISIONS.md](docs/DECISIONS.md)
