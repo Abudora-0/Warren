@@ -6,6 +6,7 @@ use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
 use super::changes;
+use super::redact;
 use super::rewrite::Lease;
 use super::runner::{Git, RemoteCall, TIMEOUT};
 use crate::error::{Result, WarrenError};
@@ -189,33 +190,11 @@ fn batch(base: Option<&str>) -> String {
 
 /// Git's message without anything that could be a secret.
 fn clean(text: &str, access: &Access) -> String {
-    let mut text = hide_logins(text);
+    let mut text = redact::scrub(text);
     if let Some(credential) = access.credential.as_ref().filter(|c| !c.token.is_empty()) {
         text = text.replace(&credential.token, "***");
     }
     text
-}
-
-/// Turns `https://name:secret@host/path` into `https://host/path`.
-fn hide_logins(text: &str) -> String {
-    let mut out = String::new();
-    let mut rest = text;
-    while let Some(at) = rest.find("://") {
-        let (head, tail) = rest.split_at(at + 3);
-        out.push_str(head);
-        let end = tail
-            .find(|c: char| c == '/' || c.is_whitespace())
-            .unwrap_or(tail.len());
-        let authority = &tail[..end];
-        out.push_str(
-            authority
-                .rsplit_once('@')
-                .map_or(authority, |(_, host)| host),
-        );
-        rest = &tail[end..];
-    }
-    out.push_str(rest);
-    out
 }
 
 /// Plain words for what git said. `login` is the account Warren's sign-in was offered for.
@@ -372,6 +351,37 @@ mod tests {
 
     fn no_cancel() -> AtomicBool {
         AtomicBool::new(false)
+    }
+
+    #[test]
+    fn a_token_that_a_remote_prints_never_reaches_the_screen() {
+        let pair = Pair::new();
+        pair.commit_here("b.txt");
+        let hook = Path::new(&pair.bare).join("hooks").join("pre-receive");
+        std::fs::write(
+            &hook,
+            "#!/bin/sh
+echo 'rejected for ghp_abcdefghijklmnopqrstuvwxyz0123456789 on https://amy:hunter2@example.com/x' >&2
+exit 1
+",
+        )
+        .unwrap();
+
+        let error = push(
+            &runner(),
+            Path::new(&pair.app),
+            "origin",
+            &Access::default(),
+            &no_cancel(),
+        )
+        .unwrap_err()
+        .to_string();
+
+        assert!(error.contains("rejected"), "{error}");
+        assert!(
+            !error.contains("ghp_abc") && !error.contains("hunter2") && !error.contains("amy:"),
+            "{error}"
+        );
     }
 
     #[test]
@@ -536,6 +546,18 @@ mod tests {
         );
         // Another host gets nothing, and nobody is asked.
         assert!(ask("example.com").is_err());
+    }
+
+    #[test]
+    fn the_token_is_in_the_environment_and_never_in_the_arguments() {
+        let credential = Credential {
+            host: "github.com".into(),
+            login: "amy".into(),
+            token: "gho_secret".into(),
+        };
+        let (config, env) = sign_in(&credential);
+        assert!(config.iter().all(|setting| !setting.contains("gho_secret")));
+        assert!(env.iter().any(|(_, value)| value == "gho_secret"));
     }
 
     #[test]

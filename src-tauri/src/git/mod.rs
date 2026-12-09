@@ -7,6 +7,7 @@ pub mod inspect;
 pub mod log;
 pub mod network;
 pub mod publish;
+pub mod redact;
 pub mod remote;
 pub mod rewrite;
 pub mod runner;

@@ -26,7 +26,6 @@ pub fn client_id() -> Option<String> {
     Some(id.trim().to_string()).filter(|id| !id.is_empty())
 }
 
-#[derive(Debug)]
 pub struct DeviceCode {
     device_code: String,
     pub user_code: String,
@@ -35,10 +34,30 @@ pub struct DeviceCode {
     pub interval: u64,
 }
 
-#[derive(Debug, PartialEq)]
+#[derive(PartialEq)]
 pub struct Granted {
     token: String,
     scopes: Vec<String>,
+}
+
+// Written by hand so that printing one, in a panic or a failed assert, never shows the secret.
+impl std::fmt::Debug for DeviceCode {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("DeviceCode")
+            .field("device_code", &"***")
+            .field("user_code", &self.user_code)
+            .field("verification_uri", &self.verification_uri)
+            .finish()
+    }
+}
+
+impl std::fmt::Debug for Granted {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Granted")
+            .field("token", &"***")
+            .field("scopes", &self.scopes)
+            .finish()
+    }
 }
 
 #[derive(Debug, PartialEq)]
@@ -254,6 +273,30 @@ mod tests {
             |wait| pauses.borrow_mut().push(wait.as_secs()),
         );
         (outcome, vault, store, pauses.into_inner(), sandbox)
+    }
+
+    #[test]
+    fn printing_a_grant_or_a_code_hides_the_secret() {
+        let granted = Granted {
+            token: "gho_sekrit".into(),
+            scopes: vec!["repo".into()],
+        };
+        let code = DeviceCode {
+            device_code: "device_sekrit".into(),
+            user_code: "ABCD-1234".into(),
+            verification_uri: "https://github.com/login/device".into(),
+            expires_in: 900,
+            interval: 5,
+        };
+        let shown = format!(
+            "{granted:?} {:?} {code:?}",
+            Poll::Done(Granted {
+                token: "gho_sekrit".into(),
+                scopes: vec![]
+            })
+        );
+        assert!(!shown.contains("sekrit"), "{shown}");
+        assert!(shown.contains("ABCD-1234"));
     }
 
     #[test]

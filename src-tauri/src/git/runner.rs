@@ -6,6 +6,7 @@ use std::sync::mpsc::{self, Receiver};
 use std::thread;
 use std::time::{Duration, Instant};
 
+use super::redact;
 use crate::error::{Result, WarrenError};
 use crate::model::GitInfo;
 use crate::platform;
@@ -97,6 +98,7 @@ impl Git {
             .env_remove("GIT_ASKPASS")
             .env_remove("SSH_ASKPASS")
             .env("GCM_INTERACTIVE", "never");
+        silence_tracing(&mut command);
         execute(&mut command, call.input, false, call.timeout, Some(cancel))
     }
 
@@ -134,6 +136,24 @@ impl Git {
             .env_remove("GIT_INDEX_FILE");
         platform::hide_console(&mut command);
         command
+    }
+}
+
+/// Git's tracing switches can write request headers to a file or to the error text, and
+/// those headers carry the sign-in. A person's own shell may have them set.
+const TRACING: [&str; 7] = [
+    "GIT_TRACE",
+    "GIT_TRACE_CURL",
+    "GIT_TRACE_CURL_NO_DATA",
+    "GIT_TRACE_PACKET",
+    "GIT_TRACE_SETUP",
+    "GIT_TRACE2",
+    "GIT_CURL_VERBOSE",
+];
+
+fn silence_tracing(command: &mut Command) {
+    for name in TRACING {
+        command.env_remove(name);
     }
 }
 
@@ -237,10 +257,11 @@ fn execute(
         read(stdout)
     } else {
         let message = String::from_utf8_lossy(&read(stderr)?).trim().to_string();
+        // Whatever git printed may hold a login or token, so it is cleaned at the source.
         Err(WarrenError::Git(if message.is_empty() {
             format!("Git failed ({status}).")
         } else {
-            message
+            redact::scrub(&message)
         }))
     }
 }
@@ -260,6 +281,20 @@ fn drain(pipe: Option<impl Read + Send + 'static>) -> Receiver<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn network_calls_drop_git_tracing_from_the_environment() {
+        let mut command = Command::new("git");
+        silence_tracing(&mut command);
+        let removed: Vec<_> = command
+            .get_envs()
+            .filter(|(_, value)| value.is_none())
+            .map(|(name, _)| name.to_string_lossy().into_owned())
+            .collect();
+        for name in TRACING {
+            assert!(removed.iter().any(|item| item == name), "{name}");
+        }
+    }
 
     #[test]
     fn requires_git_2_30() {
