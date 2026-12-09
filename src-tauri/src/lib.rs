@@ -15,7 +15,9 @@ mod watcher;
 
 use tauri::Manager;
 
-use commands::{accounts, changes, history, init, repos, rewrite, settings, sync, AppState};
+use commands::{
+    accounts, changes, history, init, publish, repos, rewrite, settings, sync, AppState,
+};
 
 pub fn run() {
     tauri::Builder::default()
@@ -84,6 +86,9 @@ pub fn run() {
             sync::fetch_all,
             sync::list_repo_accounts,
             sync::set_repo_account,
+            publish::preview_publish,
+            publish::list_orgs,
+            publish::publish_repo,
         ])
         .run(tauri::generate_context!())
         .expect("failed to start Warren");

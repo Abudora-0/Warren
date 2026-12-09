@@ -4,6 +4,7 @@ pub mod accounts;
 pub mod changes;
 pub mod history;
 pub mod init;
+pub mod publish;
 pub mod repos;
 pub mod rewrite;
 pub mod settings;

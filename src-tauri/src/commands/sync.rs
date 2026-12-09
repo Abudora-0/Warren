@@ -26,7 +26,7 @@ const ALL: &str = "*";
 pub type Running = Mutex<HashMap<String, Arc<AtomicBool>>>;
 
 /// Marks one thing as running until it is dropped.
-struct Busy<'a> {
+pub(super) struct Busy<'a> {
     running: &'a Running,
     key: String,
 }
@@ -52,7 +52,7 @@ fn try_begin<'a>(state: &'a AppState, key: &str) -> Option<(Busy<'a>, Arc<Atomic
     Some((busy, cancel))
 }
 
-fn begin<'a>(state: &'a AppState, key: &str) -> Result<(Busy<'a>, Arc<AtomicBool>)> {
+pub(super) fn begin<'a>(state: &'a AppState, key: &str) -> Result<(Busy<'a>, Arc<AtomicBool>)> {
     try_begin(state, key)
         .ok_or_else(|| WarrenError::Invalid("Warren is already talking to this remote.".into()))
 }
