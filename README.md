@@ -23,7 +23,7 @@
 
 Warren is a Windows app that finds every git repo on your PC and shows where each one stands. Open a repo to read its history, look at what changed and commit. It can also turn a plain folder into a repo, so none of this needs a terminal.
 
-Everything stays on your machine. There is no telemetry. Warren contacts GitHub only if you sign in, and the Work offline switch in Settings stops even that.
+Everything stays on your machine. There is no telemetry. Warren reaches the network only when you press Fetch, Pull, Push or Fetch all, or sign in to GitHub, and the Work offline switch in Settings stops all of it.
 
 ## What it does
 
@@ -45,7 +45,7 @@ The installer isn't code signed yet, so Windows SmartScreen may warn you. Choose
 
 ## Status
 
-All six phases of v1 are built. GitHub sign-in and publishing are planned for v1.1, along with push, pull, fetch, and CI and release status.
+All six phases of v1 are built. For v1.1, GitHub sign-in and fetch, pull and push are built. Publishing a folder and CI and release status are still planned.
 
 - Spec and build order: [docs/SPEC.md](docs/SPEC.md)
 - Choices made along the way: [docs/DECISIONS.md](docs/DECISIONS.md)

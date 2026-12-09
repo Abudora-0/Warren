@@ -107,3 +107,16 @@ Choices made where the spec and the design canvas leave a gap or differ.
 - **Events instead of polling from the screen.** The start command returns the code, and `github:signed-in` or `github:sign-in-failed` follows. This differs from the plan's poll command and needs fewer round trips.
 - **Dependencies.** `ureq` for HTTP, with the Windows TLS stack (SChannel) rather than rustls, which would have pulled in a bundled C crypto library. `keyring` 3 for Credential Manager, because 4 changed to a store plug-in design. The browser opens with `explorer`, as for the git download page, so `tauri-plugin-opener` was not needed.
 - **Tests never reach GitHub.** A fake server on a local port plays GitHub, and the token test uses a Credential Manager service of its own.
+
+## Fetch, pull and push (phase 8 of docs/V1_1_PLAN.md)
+
+- **Fetch, Pull and Push sit on the repo screen**, with counts on Pull and Push. Pull is `--ff-only` and never merges or rebases. A branch that has diverged gets a plain message and nothing changes. Push never forces, and the first push of a branch sets its upstream.
+- **Which sign-in git uses.** By default git's own credentials, as before. Warren's GitHub sign-in is used only for a repo whose remote is https on that account's host, and only after the person picks the account for that repo ("Sign in with" on the repo screen). Signing out hands those repos back to git. The choice is kept per repo in SQLite.
+- **The token never touches a command line.** It travels in the environment of the one git process, and a one-line credential helper passed with `-c` answers only for that host. `credential.helper` is cleared first so no other helper runs. The plan wanted a hidden `--askpass` mode of Warren's own exe, but a `-c` helper reaches the same result with no second entry point. Error text has logins and the token stripped before it is shown.
+- **Nothing ever waits for a person.** `core.askPass` is emptied, `GCM_INTERACTIVE=never` is set, and ssh runs with `BatchMode=yes` on top of any configured ssh command. A remote that needs a prompt fails with a plain message instead of hanging.
+- **Cancel kills the git process.** The runner polls a flag and kills the child, and the command reports `cancelled`, which the screen does not treat as a failure. The timeout for network commands is five minutes.
+- **One thing per repo at a time.** A second press while one is running is refused. Only a pull takes the global write lock, because only it changes files, so a long fetch or push never blocks commits elsewhere.
+- **Fetch all** fetches every repo with a remote, three at a time, and reports fetched, failed (with each reason), skipped and stopped. A repo someone is already fetching by hand is skipped.
+- **Offline.** Any remote with a host is refused while Work offline is on. A remote that is a folder on disk is not network and still works.
+- **Not built:** auto fetch of the open repo (optional in the plan, off by default anyway). There is no byte progress, since `--quiet` keeps output small and the screen shows "Fetching origin" with Cancel.
+- **Tests** use local bare repos as remotes: first push, fetch then pull, a diverged pull, a rejected push, a cancelled process, and the credential helper answering only for its own host.
