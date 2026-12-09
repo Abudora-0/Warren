@@ -5,6 +5,7 @@ pub mod diff;
 pub mod init;
 pub mod inspect;
 pub mod log;
+pub mod network;
 pub mod remote;
 pub mod rewrite;
 pub mod runner;

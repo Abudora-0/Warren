@@ -16,6 +16,11 @@ pub enum WarrenError {
     Invalid(String),
     #[error("Warren is working offline. Turn that off in Settings to use GitHub.")]
     Offline,
+    /// The remote did not accept the sign-in, or there was none to offer.
+    #[error("{0}")]
+    Auth(String),
+    #[error("Stopped.")]
+    Cancelled,
     #[error("{0}")]
     Network(String),
     #[error(transparent)]
@@ -34,6 +39,8 @@ impl WarrenError {
             Self::IdentityMissing => "identityMissing",
             Self::Invalid(_) => "invalid",
             Self::Offline => "offline",
+            Self::Auth(_) => "auth",
+            Self::Cancelled => "cancelled",
             Self::Network(_) => "network",
             Self::Io(_) => "io",
             Self::Database(_) => "database",

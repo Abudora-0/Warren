@@ -48,7 +48,7 @@ impl Sandbox {
 
     pub fn bare(&self, relative: &str) -> String {
         let path = self.folder(relative);
-        git(&path, &["init", "-q", "--bare"]);
+        git(&path, &["init", "-q", "--bare", "-b", "main"]);
         path
     }
 
