@@ -51,7 +51,7 @@ function ConfirmRemove({ onKeep }: { onKeep: () => void }) {
 
 export function InitDone() {
   const go = useRouter((s) => s.go);
-  const { check, options, report, removed, busy, error, run, retry } = useInit();
+  const { check, options, report, removed, busy, error, publishAfter, run, retry } = useInit();
   const [askIdentity, setAskIdentity] = useState(true);
   const [confirming, setConfirming] = useState(false);
 
@@ -101,8 +101,19 @@ export function InitDone() {
       <div className="init__actions">
         {commit ? (
           <>
+            {repoId && publishAfter && (
+              <button
+                className="btn btn--cta btn--lg"
+                onClick={() => go({ screen: "publish", repoId })}
+              >
+                Publish {check.name} to GitHub
+              </button>
+            )}
             {repoId && (
-              <button className="btn btn--primary btn--lg" onClick={() => go({ screen: "repo", repoId })}>
+              <button
+                className={publishAfter ? "btn btn--lg" : "btn btn--primary btn--lg"}
+                onClick={() => go({ screen: "repo", repoId })}
+              >
                 Open {check.name}
               </button>
             )}

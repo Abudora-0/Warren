@@ -7,6 +7,7 @@ import { FirstRun } from "../screens/FirstRun";
 import { InitChoose } from "../screens/init/InitChoose";
 import { InitDetails } from "../screens/init/InitDetails";
 import { InitDone } from "../screens/init/InitDone";
+import { Publish } from "../screens/Publish";
 import { RepoDetail } from "../screens/RepoDetail";
 import { Settings } from "../screens/Settings";
 import { useAccounts } from "../state/accounts";
@@ -42,6 +43,8 @@ function Screen({ route }: { route: Route }) {
       return <InitDetails />;
     case "initDone":
       return <InitDone />;
+    case "publish":
+      return <Publish key={route.repoId} repoId={route.repoId} />;
     case "settings":
       return <Settings />;
   }

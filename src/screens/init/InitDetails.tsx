@@ -66,7 +66,8 @@ function Commands() {
 
 export function InitDetails() {
   const go = useRouter((s) => s.go);
-  const { check, options, plan, busy, update, loadPlan, run } = useInit();
+  const { check, options, plan, busy, publishAfter, update, loadPlan, run, setPublishAfter } =
+    useInit();
   const { message, template, branch, readme, appendGitignore } = options;
   const keepsIgnore = Boolean(check?.hasGitignore) && !appendGitignore;
 
@@ -146,9 +147,14 @@ export function InitDetails() {
               />
               {check.hasReadme ? "Your README stays as it is" : "Add a README.md"}
             </label>
-            <label className="field__check muted">
-              <input type="checkbox" className="check" disabled />
-              Publish to GitHub after (coming in v1.1)
+            <label className="field__check">
+              <input
+                type="checkbox"
+                className="check"
+                checked={publishAfter}
+                onChange={(e) => setPublishAfter(e.target.checked)}
+              />
+              Publish to GitHub after
             </label>
           </div>
           {plan &&

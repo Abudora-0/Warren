@@ -184,7 +184,7 @@ export function Settings() {
         <ShortcutsCard />
 
         <footer className="settings__footer muted">
-          <span>Warren is local-first. It reaches the network only when you sign in or use Fetch, Pull and Push.</span>
+          <span>Warren is local-first. It reaches the network only when you sign in or use Fetch, Pull, Push and Publish.</span>
         </footer>
       </div>
     </>

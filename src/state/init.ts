@@ -34,6 +34,9 @@ interface InitState {
   error: string | null;
   /** Set once the `.git` from a failed attempt is gone. */
   removed: boolean;
+  /** Offer to publish once the repo exists. */
+  publishAfter: boolean;
+  setPublishAfter: (value: boolean) => void;
   reset: (branch: BranchName) => void;
   browse: () => Promise<void>;
   choose: (path: string) => Promise<void>;
@@ -53,6 +56,7 @@ const fresh = {
   busy: false,
   error: null,
   removed: false,
+  publishAfter: false,
 };
 
 export const useInit = create<InitState>((set, get) => {
@@ -75,6 +79,8 @@ export const useInit = create<InitState>((set, get) => {
   return {
     ...fresh,
     options: defaults,
+
+    setPublishAfter: (publishAfter) => set({ publishAfter }),
 
     reset: (branch) => {
       checks++;

@@ -20,6 +20,7 @@ function parentOf(route: Route): Route | null {
   switch (route.screen) {
     case "commit":
     case "changes":
+    case "publish":
       return { screen: "repo", repoId: route.repoId };
     case "initDetails":
       return { screen: "initChoose" };

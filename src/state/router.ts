@@ -10,6 +10,7 @@ export type Route =
   | { screen: "initChoose" }
   | { screen: "initDetails" }
   | { screen: "initDone" }
+  | { screen: "publish"; repoId: string }
   | { screen: "settings" };
 
 interface RouterState {

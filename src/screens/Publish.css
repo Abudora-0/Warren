@@ -1,0 +1,11 @@
+.publish__signin {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: 420px;
+}
+
+.publish__note {
+  font-size: 12px;
+}

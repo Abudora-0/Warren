@@ -45,6 +45,12 @@ function crumbsFor(route: Route, repos: Repo[], initDone: boolean): Crumb[] {
       return initDone
         ? [{ label: "Init complete" }]
         : [{ label: "Close", to: { screen: "map" } }];
+    case "publish":
+      return [
+        home,
+        { label: repoName(route.repoId), to: { screen: "repo", repoId: route.repoId } },
+        { label: "Publish" },
+      ];
     case "settings":
       return [{ label: "Settings" }];
   }

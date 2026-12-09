@@ -17,6 +17,9 @@ import type {
   InitPlan,
   InitReport,
   MessageCheck,
+  PublishPlan,
+  PublishReport,
+  PublishRequest,
   Repo,
   RewritePlan,
   RewriteRequest,
@@ -81,6 +84,11 @@ export const api = {
   listRepoAccounts: () => invoke<Record<string, string>>("list_repo_accounts"),
   setRepoAccount: (id: string, account: string | null) =>
     invoke<void>("set_repo_account", { id, account }),
+  previewPublish: (id: string, request: PublishRequest) =>
+    invoke<PublishPlan>("preview_publish", { id, request }),
+  listOrgs: (account: string) => invoke<string[]>("list_orgs", { account }),
+  publishRepo: (id: string, request: PublishRequest) =>
+    invoke<PublishReport>("publish_repo", { id, request }),
 };
 
 export const onScanRepo = (handler: (repo: Repo) => void) =>

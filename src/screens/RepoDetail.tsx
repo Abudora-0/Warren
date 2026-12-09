@@ -95,6 +95,17 @@ export function RepoDetail({ repoId }: { repoId: string }) {
                 </div>
               )}
               <SyncBar repo={repo} />
+              {!repo.remote && repo.headSha && !repo.detached && (
+                <div className="sync__row">
+                  <button
+                    className="btn btn--cta"
+                    onClick={() => go({ screen: "publish", repoId: repo.id })}
+                  >
+                    Publish to GitHub
+                  </button>
+                  <p className="muted sync__state">This repo lives only on this PC.</p>
+                </div>
+              )}
               <DetailNotices />
               <div className="repo__columns">
                 <section className="repo__history">
