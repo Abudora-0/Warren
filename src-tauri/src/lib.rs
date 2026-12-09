@@ -16,7 +16,7 @@ mod watcher;
 use tauri::Manager;
 
 use commands::{
-    accounts, changes, history, init, publish, repos, rewrite, settings, sync, AppState,
+    accounts, changes, ci, history, init, publish, repos, rewrite, settings, sync, AppState,
 };
 
 pub fn run() {
@@ -65,6 +65,8 @@ pub fn run() {
             rewrite::get_undo,
             rewrite::undo_rewrite,
             rewrite::push_rewritten,
+            ci::refresh_ci,
+            ci::open_ci_page,
             rewrite::check_message,
             init::init_check,
             init::preview_init,

@@ -106,18 +106,44 @@ pub struct FakeServer {
 
 impl FakeServer {
     pub fn start(routes: &[(&str, &[(u16, &str)])]) -> Self {
+        Self::start_with_headers(routes, &[])
+    }
+
+    /// Like `start`, with answers that also carry response headers.
+    pub fn start_with_headers(
+        routes: &[(&str, &[(u16, &str)])],
+        headed: &[(&str, &[HeadedAnswer])],
+    ) -> Self {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let address = listener.local_addr().unwrap();
         let base = format!("http://{address}");
-        let mut table: HashMap<String, VecDeque<(u16, String)>> = routes
+        let mut table: HashMap<String, VecDeque<Answer>> = routes
             .iter()
             .map(|(path, answers)| {
-                let answers = answers
-                    .iter()
-                    .map(|(status, body)| (*status, body.to_string()));
+                let answers = answers.iter().map(|(status, body)| Answer {
+                    status: *status,
+                    headers: String::new(),
+                    body: body.to_string(),
+                });
                 (path.to_string(), answers.collect())
             })
             .collect();
+        for (path, answers) in headed {
+            table.insert(
+                path.to_string(),
+                answers
+                    .iter()
+                    .map(|(status, headers, body)| Answer {
+                        status: *status,
+                        headers: headers
+                            .iter()
+                            .map(|(name, value)| format!("{name}: {value}\r\n"))
+                            .collect(),
+                        body: body.to_string(),
+                    })
+                    .collect(),
+            );
+        }
         let seen = Arc::new(Mutex::new(Vec::new()));
         let stop = Arc::new(AtomicBool::new(false));
 
@@ -132,15 +158,21 @@ impl FakeServer {
                 let path = request.split_whitespace().nth(1).unwrap_or("");
                 let path = path.split('?').next().unwrap_or("").to_string();
                 log.lock().unwrap().push(request);
-                let (status, body) = match table.get_mut(&path) {
+                let answer = match table.get_mut(&path) {
                     Some(queue) if queue.len() > 1 => queue.pop_front().unwrap(),
                     Some(queue) => queue.front().cloned().unwrap(),
-                    None => (404, "{}".to_string()),
+                    None => Answer {
+                        status: 404,
+                        headers: String::new(),
+                        body: "{}".into(),
+                    },
                 };
-                let body = body.replace("{url}", &base);
+                let body = answer.body.replace("{url}", &base);
                 let _ = write!(
                     stream,
-                    "HTTP/1.1 {status} Answer\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    "HTTP/1.1 {} Answer\r\nContent-Type: application/json\r\n{}Content-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    answer.status,
+                    answer.headers,
                     body.len()
                 );
             }
@@ -173,6 +205,16 @@ impl FakeServer {
             })
             .collect()
     }
+}
+
+/// A status, response headers and a body.
+pub type HeadedAnswer<'a> = (u16, &'a [(&'a str, &'a str)], &'a str);
+
+#[derive(Clone)]
+struct Answer {
+    status: u16,
+    headers: String,
+    body: String,
 }
 
 impl Drop for FakeServer {

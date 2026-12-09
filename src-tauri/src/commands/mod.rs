@@ -2,6 +2,7 @@
 
 pub mod accounts;
 pub mod changes;
+pub mod ci;
 pub mod history;
 pub mod init;
 pub mod publish;
@@ -37,6 +38,8 @@ pub struct AppState {
     sign_in: accounts::PendingSignIn,
     /// Fetches, pulls and pushes under way, by repo id.
     syncing: sync::Running,
+    /// What GitHub last said about CI, kept for conditional requests.
+    ci: crate::github::checks::Memory,
 }
 
 impl AppState {
@@ -51,6 +54,7 @@ impl AppState {
             git: Mutex::new(None),
             sign_in: Mutex::new(None),
             syncing: Mutex::default(),
+            ci: Default::default(),
         }
     }
 

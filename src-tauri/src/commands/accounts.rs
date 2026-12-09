@@ -126,6 +126,8 @@ pub fn github_open_sign_in_page(state: State<AppState>) -> Result<()> {
 pub fn github_sign_out(state: State<AppState>, id: String) -> Result<Vec<Account>> {
     Vault::new().delete(&id)?;
     state.store.remove_account(&id)?;
+    // What it was allowed to see must not outlive it.
+    state.ci.clear();
     state.store.accounts()
 }
 

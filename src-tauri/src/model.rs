@@ -614,3 +614,74 @@ pub struct Rewritten {
     /// A git hook saved something other than what was typed.
     pub adjusted: bool,
 }
+
+/// What the checks on a commit add up to.
+#[derive(Serialize, TS, Clone, Copy, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub enum CiState {
+    Passing,
+    Failing,
+    Running,
+    /// Nothing has run on the commit.
+    None,
+    /// GitHub would not show the checks to this sign-in.
+    Unavailable,
+}
+
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct CiCheck {
+    pub name: String,
+    pub url: Option<String>,
+}
+
+/// The result for one commit that has had a workflow run.
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct CommitCi {
+    pub sha: String,
+    pub state: CiState,
+}
+
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct Release {
+    pub tag: String,
+    pub name: Option<String>,
+    pub url: Option<String>,
+    pub published_at: Option<String>,
+    pub prerelease: bool,
+}
+
+/// CI for the tip of a repo's branch on GitHub, plus its latest release.
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct CiReport {
+    pub state: CiState,
+    /// The commit the checks belong to.
+    pub sha: Option<String>,
+    /// One plain sentence, such as "2 of 12 checks failed".
+    pub summary: String,
+    /// The checks that failed, as many as fit on screen.
+    pub failing: Vec<CiCheck>,
+    /// Recent workflow results by commit, for badges on the timeline.
+    pub commits: Vec<CommitCi>,
+    pub release: Option<Release>,
+    pub checked_at: i64,
+}
+
+/// What a refresh found. Both parts are empty when the repo has nothing to check, and only
+/// `limited_until` is set while GitHub's rate limit holds Warren back.
+#[derive(Serialize, TS, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct CiAnswer {
+    pub report: Option<CiReport>,
+    /// When GitHub lets Warren ask again, in seconds since the epoch.
+    pub limited_until: Option<i64>,
+}

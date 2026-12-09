@@ -243,7 +243,7 @@ fn chosen_account<'a>(
 }
 
 /// Remotes are parsed without their port, so an account's host is compared the same way.
-fn without_port(host: &str) -> &str {
+pub(super) fn without_port(host: &str) -> &str {
     host.split(':').next().unwrap_or(host)
 }
 
