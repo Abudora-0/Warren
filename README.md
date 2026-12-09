@@ -23,7 +23,7 @@
 
 Warren is a Windows app that finds every git repo on your PC and shows where each one stands. Open a repo to read its history, look at what changed and commit. It can also turn a plain folder into a repo, so none of this needs a terminal.
 
-Everything stays on your machine. Version 1 has no account and no telemetry.
+Everything stays on your machine. There is no telemetry. Warren contacts GitHub only if you sign in, and the Work offline switch in Settings stops even that.
 
 ## What it does
 
@@ -79,6 +79,15 @@ Run the end to end test, which builds the debug app and drives it through first 
 ```powershell
 pnpm test:e2e
 ```
+
+Signing in with GitHub needs the public client id of a GitHub OAuth app, which this repo does not ship. Register one under GitHub Settings, Developer settings, OAuth Apps, tick Enable Device Flow (the callback address is unused, any value works), then build or run with its id:
+
+```powershell
+$env:WARREN_GITHUB_CLIENT_ID = "your client id"
+pnpm tauri dev
+```
+
+Without an id, Settings says sign-in is not set up in this build. For tests, `WARREN_GITHUB_WEB` and `WARREN_GITHUB_API` point Warren at a stand-in server, and `WARREN_SECRET_SERVICE` gives the stored tokens a name of their own.
 
 Build the installer, which lands in `src-tauri/target/release/bundle/nsis`:
 

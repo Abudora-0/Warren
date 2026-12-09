@@ -95,3 +95,15 @@ Choices made where the spec and the design canvas leave a gap or differ.
 - **Saves are queued.** Settings are written one at a time, each with the latest values, so quick typing in the patterns box ends up saved exactly as shown.
 - **First run can recover a bad git path.** The "git is not ready" screen has a "Find automatically" button that clears a saved path.
 - **A missing folder** on the new repo screen says it does not exist, instead of an operating system error code.
+
+## GitHub sign-in (phase 7 of docs/V1_1_PLAN.md)
+
+- **Device flow.** The person is shown a code, GitHub opens in the browser, and Warren polls in the background at the pace GitHub asks for (`slow_down` adds five seconds). No local web server and no client secret are needed. The scope is `repo`.
+- **The client id is not in the repo.** It comes from `WARREN_GITHUB_CLIENT_ID`, at build time or at run time. Until one is set, Settings says sign-in is not set up. Registering the GitHub app is left to the owner.
+- **Tokens live in Windows Credential Manager** under the service name "Warren GitHub". SQLite keeps only the account (login, name, host, scopes). A token is never written to a file, a log, a URL or an error message. If the account row cannot be saved, the token is deleted again.
+- **Signing out forgets the token on this PC.** GitHub cannot be told to revoke it without a client secret, so the Settings text says where to do that on github.com.
+- **Offline switch.** `Work offline` refuses every network feature up front, and turning it on ends a sign-in that is waiting. A signed-out Warren makes no requests at all.
+- **The sign-in page is opened only if it is on the GitHub that was asked.** The address GitHub returns must start with the configured web address, and the page can only be reopened for the sign-in in progress.
+- **Events instead of polling from the screen.** The start command returns the code, and `github:signed-in` or `github:sign-in-failed` follows. This differs from the plan's poll command and needs fewer round trips.
+- **Dependencies.** `ureq` for HTTP, with the Windows TLS stack (SChannel) rather than rustls, which would have pulled in a bundled C crypto library. `keyring` 3 for Credential Manager, because 4 changed to a store plug-in design. The browser opens with `explorer`, as for the git download page, so `tauri-plugin-opener` was not needed.
+- **Tests never reach GitHub.** A fake server on a local port plays GitHub, and the token test uses a Credential Manager service of its own.
