@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { api, errorMessage, onSignInFailed, onSignedIn } from "../lib/ipc";
+import { useCi } from "./ci";
 import type { Account, SignIn } from "../model";
 
 interface AccountsState {
@@ -71,6 +72,8 @@ export const useAccounts = create<AccountsState>((set, get) => {
     signOut: (id) =>
       attempt(async () => {
         set({ accounts: await api.githubSignOut(id), error: null });
+        // What a removed sign-in could see should not stay on screen.
+        useCi.getState().forget();
       }),
   };
 });

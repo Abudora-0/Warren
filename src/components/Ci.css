@@ -1,0 +1,57 @@
+.ci {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ci__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.ci__summary {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.ci__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ci__failing {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 13px;
+}
+
+.ci__note {
+  margin: 0;
+  font-size: 13px;
+}
+
+.ci-badge {
+  align-self: flex-start;
+  margin-top: 2px;
+  padding: 0 8px;
+  border: var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--cream);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.ci-badge--passing {
+  background: var(--pistachio);
+}
+
+.ci-badge--failing {
+  background: var(--rose);
+  color: var(--white);
+}

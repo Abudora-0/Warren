@@ -1,4 +1,4 @@
-import type { Repo } from "../model";
+import type { CiReport, Repo } from "../model";
 
 const HOUR = 3600;
 const DAY = 24 * HOUR;
@@ -38,15 +38,16 @@ export function fileSize(bytes: number): string {
 }
 
 /** The one-line state shown next to every status dot. */
-export function repoNote(repo: Repo): string {
+export function repoNote(repo: Repo, ci?: CiReport): string {
   if (repo.problem) return "Can't read";
-  if (repo.status === "failed") return "Release failed";
+  if (ci?.state === "failing") return "CI failing";
   if (repo.dirty.files > 0) return `${repo.dirty.files} uncommitted`;
   if (repo.headSha === null) return "No commits yet";
   if (repo.ahead && repo.behind) return `${repo.ahead} unpushed, ${repo.behind} behind`;
   if (repo.ahead) return `${repo.ahead} unpushed`;
   if (repo.behind) return `${repo.behind} behind`;
   if (repo.detached) return "Detached HEAD";
+  if (ci?.state === "running") return "CI running";
   if (!repo.remote) return "No remote";
   return repo.ahead === null ? "No upstream" : "In sync";
 }

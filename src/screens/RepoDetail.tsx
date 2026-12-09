@@ -3,10 +3,13 @@ import { CommitBox } from "../components/CommitBox";
 import { DetailNotices } from "../components/DetailNotices";
 import { History } from "../components/History";
 import { RepoList } from "../components/RepoList";
+import { CiRow, ReleaseChip } from "../components/Ci";
 import { SyncBar } from "../components/Sync";
+import { shownStatus } from "../lib/ci";
 import { plural, repoNote } from "../lib/format";
 import { UNCOMMITTED } from "../lib/timeline";
 import type { Repo, RepoStatus } from "../model";
+import { useCi } from "../state/ci";
 import { useDetail } from "../state/detail";
 import { useRepos } from "../state/repos";
 import { useRouter } from "../state/router";
@@ -30,6 +33,7 @@ function tracking(repo: Repo): string {
 }
 
 function Header({ repo }: { repo: Repo }) {
+  const report = useCi((s) => s.reports[repo.id]);
   return (
     <header className="repo__header">
       <div className="repo__heading selectable">
@@ -39,7 +43,10 @@ function Header({ repo }: { repo: Repo }) {
       </div>
       <div className="repo__chips">
         <span className="pill mono">{repo.branch ?? (repo.detached ? "detached" : "unknown")}</span>
-        <span className={`pill ${PILL_CLASS[repo.status]}`}>{repoNote(repo)}</span>
+        <ReleaseChip repoId={repo.id} />
+        <span className={`pill ${PILL_CLASS[shownStatus(repo, report)]}`}>
+          {repoNote(repo, report)}
+        </span>
       </div>
     </header>
   );
@@ -95,6 +102,7 @@ export function RepoDetail({ repoId }: { repoId: string }) {
                 </div>
               )}
               <SyncBar repo={repo} />
+              <CiRow repo={repo} />
               {!repo.remote && repo.headSha && !repo.detached && (
                 <div className="sync__row">
                   <button

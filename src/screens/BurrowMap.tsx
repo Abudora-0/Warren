@@ -4,10 +4,12 @@ import { Notices } from "../components/Notices";
 import { Segmented } from "../components/Segmented";
 import { StatusDot } from "../components/StatusDot";
 import { FetchAllNotice } from "../components/Sync";
+import { clock, shownStatus } from "../lib/ci";
 import { isActive, plural, relativeTime, repoNote } from "../lib/format";
 import { groupByOwner } from "../lib/groups";
 import { moveFocus } from "../lib/keys";
-import type { Repo, RepoStatus } from "../model";
+import type { CiReport, Repo, RepoStatus } from "../model";
+import { useCi } from "../state/ci";
 import { useRepos } from "../state/repos";
 import { useRouter } from "../state/router";
 import { useSettings } from "../state/settings";
@@ -43,12 +45,15 @@ const EMPTY_FILTER = {
     title: "Everything is tidy",
     note: "No repo has uncommitted or unpushed work.",
   },
-  failed: { title: "Nothing has failed", note: "Release status arrives in v1.1." },
+  failed: { title: "Nothing has failed", note: "No repo has failing checks on GitHub." },
 };
 
 const NO_MATCH = { title: "Nothing down this tunnel", note: "No repo matches that search." };
 
-const matches = (repo: Repo, filter: Filter) => filter === "all" || repo.status === filter;
+type Reports = Record<string, CiReport>;
+
+const matches = (repo: Repo, filter: Filter, reports: Reports) =>
+  filter === "all" || shownStatus(repo, reports[repo.id]) === filter;
 
 function chunk<T>(list: T[], size: number): T[][] {
   return Array.from({ length: Math.ceil(list.length / size) }, (_, i) =>
@@ -58,10 +63,11 @@ function chunk<T>(list: T[], size: number): T[][] {
 
 interface ViewProps {
   list: Repo[];
+  reports: Reports;
   onOpen: (repo: Repo) => void;
 }
 
-function MapView({ list, onOpen }: ViewProps) {
+function MapView({ list, reports, onOpen }: ViewProps) {
   return (
     <div className="burrow-groups" onKeyDown={moveFocus(".chamber")}>
       {groupByOwner(list).map(({ key, title, host, members }) => (
@@ -75,20 +81,25 @@ function MapView({ list, onOpen }: ViewProps) {
           </header>
           {chunk(members, ROW_SIZE).map((row) => (
             <ul key={row[0].id} className="tunnel">
-              {row.map((repo) => (
-                <li key={repo.id}>
-                  <button className="chamber" title={repo.path} onClick={() => onOpen(repo)}>
-                    <span className="chamber__slot" aria-hidden="true">
-                      <span
-                        className={`chamber__circle status-fill--${repo.status}`}
-                        data-active={isActive(repo)}
-                      />
-                    </span>
-                    <span className="chamber__name">{repo.name}</span>
-                    <span className={`chamber__note note--${repo.status}`}>{repoNote(repo)}</span>
-                  </button>
-                </li>
-              ))}
+              {row.map((repo) => {
+                const status = shownStatus(repo, reports[repo.id]);
+                return (
+                  <li key={repo.id}>
+                    <button className="chamber" title={repo.path} onClick={() => onOpen(repo)}>
+                      <span className="chamber__slot" aria-hidden="true">
+                        <span
+                          className={`chamber__circle status-fill--${status}`}
+                          data-active={isActive(repo)}
+                        />
+                      </span>
+                      <span className="chamber__name">{repo.name}</span>
+                      <span className={`chamber__note note--${status}`}>
+                        {repoNote(repo, reports[repo.id])}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           ))}
         </section>
@@ -102,7 +113,7 @@ function remoteLabel({ remote }: Repo): string {
   return remote.host ? remote.owner || remote.host : "local folder";
 }
 
-function ListView({ list, onOpen }: ViewProps) {
+function ListView({ list, reports, onOpen }: ViewProps) {
   return (
     <div className="card repo-table">
       <table>
@@ -116,22 +127,25 @@ function ListView({ list, onOpen }: ViewProps) {
           </tr>
         </thead>
         <tbody onKeyDown={moveFocus(".repo-table__name")}>
-          {list.map((repo) => (
-            <tr key={repo.id} onClick={() => onOpen(repo)}>
-              <td>
-                <button className="repo-table__name" title={repo.path}>
-                  <StatusDot status={repo.status} size={12} />
-                  {repo.name}
-                </button>
-              </td>
-              <td className={`note--${repo.status}`}>{repoNote(repo)}</td>
-              <td className="mono">{repo.branch ?? (repo.detached ? "detached" : "unknown")}</td>
-              <td className="mono">{remoteLabel(repo)}</td>
-              <td className="muted">
-                {repo.lastCommitAt ? relativeTime(repo.lastCommitAt) : "never"}
-              </td>
-            </tr>
-          ))}
+          {list.map((repo) => {
+            const status = shownStatus(repo, reports[repo.id]);
+            return (
+              <tr key={repo.id} onClick={() => onOpen(repo)}>
+                <td>
+                  <button className="repo-table__name" title={repo.path}>
+                    <StatusDot status={status} size={12} />
+                    {repo.name}
+                  </button>
+                </td>
+                <td className={`note--${status}`}>{repoNote(repo, reports[repo.id])}</td>
+                <td className="mono">{repo.branch ?? (repo.detached ? "detached" : "unknown")}</td>
+                <td className="mono">{remoteLabel(repo)}</td>
+                <td className="muted">
+                  {repo.lastCommitAt ? relativeTime(repo.lastCommitAt) : "never"}
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
@@ -196,13 +210,15 @@ export function BurrowMap() {
   const fetching = useSync((s) => s.fetchingAll);
   const { fetchAll, cancelAll } = useSync.getState();
   const offline = useSettings((s) => s.settings.offline);
+  const reports = useCi((s) => s.reports);
+  const limitedUntil = useCi((s) => s.limitedUntil);
   const [view, setView] = useState<View>("map");
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
 
   const needle = query.trim().toLowerCase();
   const visible = repos.filter(
-    (repo) => matches(repo, filter) && repo.name.toLowerCase().includes(needle),
+    (repo) => matches(repo, filter, reports) && repo.name.toLowerCase().includes(needle),
   );
   const open = (repo: Repo) => go({ screen: "repo", repoId: repo.id });
   const reset = () => {
@@ -280,21 +296,26 @@ export function BurrowMap() {
               aria-pressed={filter === value}
               onClick={() => setFilter(value)}
             >
-              {label} {repos.filter((repo) => matches(repo, value)).length}
+              {label} {repos.filter((repo) => matches(repo, value, reports)).length}
             </button>
           ))}
         </div>
 
         <Notices />
         <FetchAllNotice />
+        {limitedUntil !== null && limitedUntil * 1000 > Date.now() && (
+          <p className="muted" role="status">
+            GitHub is limiting requests, so check results are paused until {clock(limitedUntil)}.
+          </p>
+        )}
 
         <div className="burrow__content">
           {visible.length === 0 ? (
             <EmptyMap filtered={repos.length > 0} filter={filter} query={needle} onReset={reset} />
           ) : view === "map" ? (
-            <MapView list={visible} onOpen={open} />
+            <MapView list={visible} reports={reports} onOpen={open} />
           ) : (
-            <ListView list={visible} onOpen={open} />
+            <ListView list={visible} reports={reports} onOpen={open} />
           )}
         </div>
 

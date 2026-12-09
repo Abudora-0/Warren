@@ -68,3 +68,16 @@ test("leaves focus alone after a mouse click", () => {
 
   expect(document.activeElement).toBe(document.body);
 });
+
+test("says in words what CI found for a commit", () => {
+  const items: TimelineItem[] = [
+    { id: "b", title: "Add parser", meta: "bbbbbbb", kind: "head", ci: "failing" },
+    { id: "a", title: "Start", meta: "aaaaaaa", kind: "commit", ci: "passing" },
+    { id: "z", title: "Older", meta: "zzzzzzz", kind: "commit", ci: null },
+  ];
+  render(<Timeline items={items} onSelect={() => {}} />);
+
+  expect(entries()[0].textContent).toContain("CI failed");
+  expect(entries()[1].textContent).toContain("CI passed");
+  expect(entries()[2].textContent).not.toContain("CI");
+});

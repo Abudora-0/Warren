@@ -218,6 +218,11 @@ button.pill:hover {
   color: var(--cream);
 }
 
+/* Hover must not undo the pressed colours, or the text vanishes. */
+button.pill[aria-pressed="true"]:hover {
+  background: var(--ink);
+}
+
 .empty-state {
   display: flex;
   flex-direction: column;

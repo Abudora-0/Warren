@@ -11,6 +11,7 @@ import { Publish } from "../screens/Publish";
 import { RepoDetail } from "../screens/RepoDetail";
 import { Settings } from "../screens/Settings";
 import { useAccounts } from "../state/accounts";
+import { useCi } from "../state/ci";
 import { useSync } from "../state/sync";
 import { useDetail } from "../state/detail";
 import { useRepos } from "../state/repos";
@@ -55,6 +56,7 @@ export function App() {
   const boot = useRepos((s) => s.boot);
   const bootAccounts = useAccounts((s) => s.boot);
   const bootSync = useSync((s) => s.boot);
+  const startCi = useCi((s) => s.start);
 
   const open = useDetail((s) => s.open);
   // Moving between the screens of one repo keeps it loaded and watched.
@@ -65,7 +67,8 @@ export function App() {
     void boot();
     void bootAccounts();
     void bootSync();
-  }, [boot, bootAccounts, bootSync]);
+    startCi();
+  }, [boot, bootAccounts, bootSync, startCi]);
 
   useEffect(() => {
     void open(openId);

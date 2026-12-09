@@ -1,5 +1,7 @@
 import { useEffect, useRef } from "react";
 import { moveFocus } from "../lib/keys";
+import type { CiState } from "../model";
+import { CiBadge } from "./Ci";
 import "./Timeline.css";
 
 export interface TimelineItem {
@@ -7,6 +9,8 @@ export interface TimelineItem {
   title: string;
   meta: string;
   kind: "uncommitted" | "head" | "commit";
+  /** What CI said about the commit, if anything. */
+  ci?: CiState | null;
 }
 
 interface Props {
@@ -43,6 +47,7 @@ export function Timeline({ items, selectedId, onSelect }: Props) {
             }}
           >
             <span className="timeline__title">{item.title}</span>
+            {item.ci && <CiBadge state={item.ci} />}
             <span className="mono muted">
               {item.meta}
               {item.kind === "head" && " · HEAD"}

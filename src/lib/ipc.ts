@@ -4,6 +4,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import type {
   Account,
   Backup,
+  CiAnswer,
   Changes,
   CommitDetails,
   Diff,
@@ -90,6 +91,9 @@ export const api = {
   previewPublish: (id: string, request: PublishRequest) =>
     invoke<PublishPlan>("preview_publish", { id, request }),
   listOrgs: (account: string) => invoke<string[]>("list_orgs", { account }),
+  refreshCi: (id: string) => invoke<CiAnswer>("refresh_ci", { id }),
+  openCiPage: (id: string, page: "actions" | "releases") =>
+    invoke<void>("open_ci_page", { id, page }),
   publishRepo: (id: string, request: PublishRequest) =>
     invoke<PublishReport>("publish_repo", { id, request }),
 };
