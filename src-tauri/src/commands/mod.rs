@@ -1,5 +1,6 @@
 //! Thin IPC layer. Logic lives in `git`, `scanner`, `store` and `watcher`.
 
+pub mod accounts;
 pub mod changes;
 pub mod history;
 pub mod init;
@@ -30,6 +31,8 @@ pub struct AppState {
     /// Repos added by hand, which a scan already under way will not have seen.
     adopted: Mutex<HashSet<String>>,
     git: Mutex<Option<(Option<String>, Git)>>,
+    /// A GitHub sign-in waiting for the person to approve it.
+    sign_in: accounts::PendingSignIn,
 }
 
 impl AppState {
@@ -42,6 +45,7 @@ impl AppState {
             unfinished: Mutex::default(),
             adopted: Mutex::default(),
             git: Mutex::new(None),
+            sign_in: Mutex::new(None),
         }
     }
 

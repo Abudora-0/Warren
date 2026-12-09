@@ -1,9 +1,13 @@
 //! Throwaway repos for tests, always under the system temp folder.
 
+use std::collections::{HashMap, VecDeque};
+use std::io::{Read, Write};
+use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::sync::atomic::{AtomicU32, Ordering};
-use std::{env, fs, process};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::{Arc, Mutex};
+use std::{env, fs, process, thread};
 
 use crate::platform;
 
@@ -89,4 +93,119 @@ pub fn git(repo: &str, args: &[&str]) {
         "git {args:?} failed: {}",
         String::from_utf8_lossy(&output.stderr)
     );
+}
+
+/// A stand-in for GitHub on a local port, so tests never reach the real one.
+/// Each path answers from its list in order and repeats the last answer.
+/// `{url}` in a body becomes the server's own address.
+pub struct FakeServer {
+    address: SocketAddr,
+    seen: Arc<Mutex<Vec<String>>>,
+    stop: Arc<AtomicBool>,
+}
+
+impl FakeServer {
+    pub fn start(routes: &[(&str, &[(u16, &str)])]) -> Self {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        let base = format!("http://{address}");
+        let mut table: HashMap<String, VecDeque<(u16, String)>> = routes
+            .iter()
+            .map(|(path, answers)| {
+                let answers = answers
+                    .iter()
+                    .map(|(status, body)| (*status, body.to_string()));
+                (path.to_string(), answers.collect())
+            })
+            .collect();
+        let seen = Arc::new(Mutex::new(Vec::new()));
+        let stop = Arc::new(AtomicBool::new(false));
+
+        let (log, halt) = (seen.clone(), stop.clone());
+        thread::spawn(move || {
+            for stream in listener.incoming() {
+                if halt.load(Ordering::Relaxed) {
+                    break;
+                }
+                let Ok(mut stream) = stream else { continue };
+                let request = read_request(&mut stream);
+                let path = request.split_whitespace().nth(1).unwrap_or("");
+                let path = path.split('?').next().unwrap_or("").to_string();
+                log.lock().unwrap().push(request);
+                let (status, body) = match table.get_mut(&path) {
+                    Some(queue) if queue.len() > 1 => queue.pop_front().unwrap(),
+                    Some(queue) => queue.front().cloned().unwrap(),
+                    None => (404, "{}".to_string()),
+                };
+                let body = body.replace("{url}", &base);
+                let _ = write!(
+                    stream,
+                    "HTTP/1.1 {status} Answer\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+            }
+        });
+        Self {
+            address,
+            seen,
+            stop,
+        }
+    }
+
+    pub fn url(&self) -> String {
+        format!("http://{}", self.address)
+    }
+
+    /// Every request received so far, headers and body, in lower case.
+    pub fn requests(&self) -> Vec<String> {
+        self.seen.lock().unwrap().clone()
+    }
+
+    pub fn requests_to(&self, path: &str) -> Vec<String> {
+        let line = format!(" {path} ");
+        let all = self.requests();
+        all.into_iter()
+            .filter(|request| {
+                request
+                    .lines()
+                    .next()
+                    .is_some_and(|first| first.contains(&line))
+            })
+            .collect()
+    }
+}
+
+impl Drop for FakeServer {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::Relaxed);
+        // Wakes the thread, which is waiting for a connection.
+        let _ = TcpStream::connect(self.address);
+    }
+}
+
+fn read_request(stream: &mut TcpStream) -> String {
+    let mut data = Vec::new();
+    let mut chunk = [0u8; 1024];
+    let (mut head_end, mut length) = (None, 0);
+    while let Ok(count) = stream.read(&mut chunk) {
+        if count == 0 {
+            break;
+        }
+        data.extend_from_slice(&chunk[..count]);
+        if head_end.is_none() {
+            if let Some(at) = data.windows(4).position(|window| window == b"\r\n\r\n") {
+                head_end = Some(at + 4);
+                let head = String::from_utf8_lossy(&data[..at]).to_lowercase();
+                length = head
+                    .lines()
+                    .find_map(|line| line.strip_prefix("content-length:"))
+                    .and_then(|value| value.trim().parse().ok())
+                    .unwrap_or(0);
+            }
+        }
+        if head_end.is_some_and(|end| data.len() >= end + length) {
+            break;
+        }
+    }
+    String::from_utf8_lossy(&data).to_lowercase()
 }

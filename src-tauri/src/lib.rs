@@ -1,6 +1,7 @@
 mod commands;
 mod error;
 mod git;
+mod github;
 mod model;
 mod platform;
 mod scanner;
@@ -14,7 +15,7 @@ mod watcher;
 
 use tauri::Manager;
 
-use commands::{changes, history, init, repos, rewrite, settings, AppState};
+use commands::{accounts, changes, history, init, repos, rewrite, settings, AppState};
 
 pub fn run() {
     tauri::Builder::default()
@@ -71,6 +72,11 @@ pub fn run() {
             settings::set_settings,
             settings::detect_git,
             settings::open_git_download,
+            accounts::list_accounts,
+            accounts::github_sign_in_start,
+            accounts::github_sign_in_cancel,
+            accounts::github_open_sign_in_page,
+            accounts::github_sign_out,
         ])
         .run(tauri::generate_context!())
         .expect("failed to start Warren");

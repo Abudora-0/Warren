@@ -1,6 +1,6 @@
 use tauri::{AppHandle, State};
 
-use super::{repos, AppState};
+use super::{accounts, repos, AppState};
 use crate::error::Result;
 use crate::git::runner;
 use crate::model::{GitInfo, Settings};
@@ -22,6 +22,10 @@ pub fn set_settings(app: AppHandle, state: State<AppState>, settings: Settings) 
     state.store.save_settings(&settings)?;
     if before.live_watch != settings.live_watch {
         repos::sync_watcher(&state)?;
+    }
+    // Offline means no more requests, including the ones a waiting sign-in would make.
+    if settings.offline && !before.offline {
+        accounts::cancel_sign_in(&state);
     }
     Ok(())
 }

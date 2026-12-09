@@ -14,6 +14,10 @@ pub enum WarrenError {
     IdentityMissing,
     #[error("{0}")]
     Invalid(String),
+    #[error("Warren is working offline. Turn that off in Settings to use GitHub.")]
+    Offline,
+    #[error("{0}")]
+    Network(String),
     #[error(transparent)]
     Io(#[from] std::io::Error),
     #[error("The Warren cache failed: {0}")]
@@ -29,6 +33,8 @@ impl WarrenError {
             Self::Git(_) => "git",
             Self::IdentityMissing => "identityMissing",
             Self::Invalid(_) => "invalid",
+            Self::Offline => "offline",
+            Self::Network(_) => "network",
             Self::Io(_) => "io",
             Self::Database(_) => "database",
         }

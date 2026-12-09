@@ -90,6 +90,8 @@ pub struct Settings {
     pub live_watch: bool,
     pub start_with_windows: bool,
     pub warn_before_rewrite: bool,
+    /// Stops every request to GitHub.
+    pub offline: bool,
 }
 
 impl Default for Settings {
@@ -118,8 +120,33 @@ impl Default for Settings {
             live_watch: true,
             start_with_windows: false,
             warn_before_rewrite: true,
+            offline: false,
         }
     }
+}
+
+/// A signed-in GitHub account. The token is kept in Windows Credential Manager, never here.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct Account {
+    /// `host/login`, so the same login on two hosts stays apart.
+    pub id: String,
+    pub host: String,
+    pub login: String,
+    pub name: Option<String>,
+    pub scopes: Vec<String>,
+}
+
+/// What the person needs to approve a sign-in on GitHub.
+#[derive(Serialize, TS, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct SignIn {
+    pub user_code: String,
+    pub verification_uri: String,
+    /// Unix seconds.
+    pub expires_at: i64,
 }
 
 #[derive(Serialize, TS, Clone, Debug)]

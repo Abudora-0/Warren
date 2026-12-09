@@ -171,7 +171,12 @@ fn reg(args: &[&str]) -> io::Result<String> {
 }
 
 pub fn open_git_download() -> std::io::Result<()> {
-    Command::new("explorer").arg(GIT_DOWNLOAD_URL).spawn()?;
+    open_url(GIT_DOWNLOAD_URL)
+}
+
+/// Opens a web address in the default browser. Callers pass only addresses they trust.
+pub fn open_url(url: &str) -> std::io::Result<()> {
+    Command::new("explorer").arg(url).spawn()?;
     Ok(())
 }
 

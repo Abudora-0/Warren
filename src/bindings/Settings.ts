@@ -5,4 +5,8 @@ export type Settings = {
 /**
  * Chosen by the user. `None` means find git automatically.
  */
-gitPath: string | null, defaultBranch: BranchName, trailerPatterns: Array<string>, liveWatch: boolean, startWithWindows: boolean, warnBeforeRewrite: boolean, };
+gitPath: string | null, defaultBranch: BranchName, trailerPatterns: Array<string>, liveWatch: boolean, startWithWindows: boolean, warnBeforeRewrite: boolean, 
+/**
+ * Stops every request to GitHub.
+ */
+offline: boolean, };

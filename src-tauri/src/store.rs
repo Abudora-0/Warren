@@ -7,12 +7,13 @@ use std::sync::{Mutex, MutexGuard};
 use rusqlite::{params, Connection, OptionalExtension};
 
 use crate::error::{Result, WarrenError};
-use crate::model::{Repo, Settings};
+use crate::model::{Account, Repo, Settings};
 
 const SCHEMA: &str = "
 CREATE TABLE IF NOT EXISTS roots (path TEXT PRIMARY KEY COLLATE NOCASE, added_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS repos (id TEXT PRIMARY KEY, data TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS settings (id INTEGER PRIMARY KEY CHECK (id = 0), data TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS accounts (id TEXT PRIMARY KEY, data TEXT NOT NULL);
 ";
 
 pub struct Store {
@@ -99,6 +100,33 @@ impl Store {
         Ok(())
     }
 
+    pub fn accounts(&self) -> Result<Vec<Account>> {
+        let connection = self.lock();
+        let mut query = connection.prepare("SELECT data FROM accounts ORDER BY rowid")?;
+        let rows = query.query_map([], |row| row.get::<_, String>(0))?;
+        Ok(rows
+            .collect::<rusqlite::Result<Vec<_>>>()?
+            .iter()
+            .filter_map(|data| serde_json::from_str(data).ok())
+            .collect())
+    }
+
+    pub fn save_account(&self, account: &Account) -> Result<()> {
+        // An update keeps the account's place in the list.
+        self.lock().execute(
+            "INSERT INTO accounts (id, data) VALUES (?1, ?2)
+             ON CONFLICT(id) DO UPDATE SET data = excluded.data",
+            params![account.id, to_json(account)?],
+        )?;
+        Ok(())
+    }
+
+    pub fn remove_account(&self, id: &str) -> Result<()> {
+        self.lock()
+            .execute("DELETE FROM accounts WHERE id = ?1", params![id])?;
+        Ok(())
+    }
+
     pub fn settings(&self) -> Result<Settings> {
         let data: Option<String> = self
             .lock()
@@ -158,5 +186,44 @@ mod tests {
         store.remove_root(r"D:\CODE").unwrap();
         assert!(store.repos().unwrap().is_empty());
         assert!(store.roots().unwrap().is_empty());
+    }
+
+    #[test]
+    fn keeps_accounts_in_the_order_they_signed_in() {
+        let sandbox = Sandbox::new();
+        let store = Store::open(Path::new(&sandbox.folder("data"))).unwrap();
+        let account = |login: &str| Account {
+            id: format!("github.com/{login}"),
+            host: "github.com".into(),
+            login: login.into(),
+            name: None,
+            scopes: vec!["repo".into()],
+        };
+        store.save_account(&account("zed")).unwrap();
+        store.save_account(&account("amy")).unwrap();
+        let renamed = Account {
+            name: Some("Zed Z".into()),
+            ..account("zed")
+        };
+        store.save_account(&renamed).unwrap();
+
+        let logins: Vec<_> = store
+            .accounts()
+            .unwrap()
+            .into_iter()
+            .map(|a| a.login)
+            .collect();
+        assert_eq!(logins, ["zed", "amy"]);
+        assert_eq!(store.accounts().unwrap()[0].name.as_deref(), Some("Zed Z"));
+        store.remove_account("github.com/zed").unwrap();
+        assert_eq!(store.accounts().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn settings_saved_before_offline_existed_still_load() {
+        let old = r#"{"gitPath":null,"defaultBranch":"main","liveWatch":false}"#;
+        let settings: Settings = serde_json::from_str(old).unwrap();
+        assert!(!settings.live_watch);
+        assert!(!settings.offline);
     }
 }
