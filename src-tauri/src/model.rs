@@ -175,6 +175,28 @@ pub struct ScanSummary {
     pub unreachable: Vec<String>,
 }
 
+/// What a fetch of every repo did.
+#[derive(Serialize, TS, Clone, Debug, Default)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct FetchAll {
+    pub fetched: u32,
+    /// Repos that were already being synced.
+    pub skipped: u32,
+    pub failed: Vec<SyncFailure>,
+    /// Cancel was pressed before every repo was done.
+    pub stopped: bool,
+}
+
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct SyncFailure {
+    pub repo_id: String,
+    pub name: String,
+    pub message: String,
+}
+
 /// Serialised as the letter git uses.
 #[derive(Serialize, TS, Clone, Copy, Debug, PartialEq)]
 #[ts(export)]

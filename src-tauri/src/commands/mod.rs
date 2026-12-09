@@ -7,6 +7,7 @@ pub mod init;
 pub mod repos;
 pub mod rewrite;
 pub mod settings;
+pub mod sync;
 
 use std::collections::HashSet;
 use std::path::PathBuf;
@@ -33,6 +34,8 @@ pub struct AppState {
     git: Mutex<Option<(Option<String>, Git)>>,
     /// A GitHub sign-in waiting for the person to approve it.
     sign_in: accounts::PendingSignIn,
+    /// Fetches, pulls and pushes under way, by repo id.
+    syncing: sync::Running,
 }
 
 impl AppState {
@@ -46,6 +49,7 @@ impl AppState {
             adopted: Mutex::default(),
             git: Mutex::new(None),
             sign_in: Mutex::new(None),
+            syncing: Mutex::default(),
         }
     }
 

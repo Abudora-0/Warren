@@ -1,5 +1,6 @@
 //! SQLite cache of watched folders, repos and settings.
 
+use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
 use std::sync::{Mutex, MutexGuard};
@@ -14,6 +15,7 @@ CREATE TABLE IF NOT EXISTS roots (path TEXT PRIMARY KEY COLLATE NOCASE, added_at
 CREATE TABLE IF NOT EXISTS repos (id TEXT PRIMARY KEY, data TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS settings (id INTEGER PRIMARY KEY CHECK (id = 0), data TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS accounts (id TEXT PRIMARY KEY, data TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS repo_accounts (repo_id TEXT PRIMARY KEY, account_id TEXT NOT NULL);
 ";
 
 pub struct Store {
@@ -95,6 +97,7 @@ impl Store {
         let transaction = connection.transaction()?;
         for id in ids {
             transaction.execute("DELETE FROM repos WHERE id = ?1", params![id])?;
+            transaction.execute("DELETE FROM repo_accounts WHERE repo_id = ?1", params![id])?;
         }
         transaction.commit()?;
         Ok(())
@@ -122,8 +125,38 @@ impl Store {
     }
 
     pub fn remove_account(&self, id: &str) -> Result<()> {
-        self.lock()
-            .execute("DELETE FROM accounts WHERE id = ?1", params![id])?;
+        let mut connection = self.lock();
+        let transaction = connection.transaction()?;
+        transaction.execute("DELETE FROM accounts WHERE id = ?1", params![id])?;
+        // Repos that used this sign-in go back to git's own.
+        transaction.execute(
+            "DELETE FROM repo_accounts WHERE account_id = ?1",
+            params![id],
+        )?;
+        transaction.commit()?;
+        Ok(())
+    }
+
+    /// Which account each repo signs in with, by repo id. Repos not listed use git's own.
+    pub fn repo_accounts(&self) -> Result<HashMap<String, String>> {
+        let connection = self.lock();
+        let mut query = connection.prepare("SELECT repo_id, account_id FROM repo_accounts")?;
+        let rows = query.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    pub fn set_repo_account(&self, repo_id: &str, account_id: Option<&str>) -> Result<()> {
+        let connection = self.lock();
+        match account_id {
+            Some(account_id) => connection.execute(
+                "INSERT OR REPLACE INTO repo_accounts (repo_id, account_id) VALUES (?1, ?2)",
+                params![repo_id, account_id],
+            )?,
+            None => connection.execute(
+                "DELETE FROM repo_accounts WHERE repo_id = ?1",
+                params![repo_id],
+            )?,
+        };
         Ok(())
     }
 
@@ -217,6 +250,29 @@ mod tests {
         assert_eq!(store.accounts().unwrap()[0].name.as_deref(), Some("Zed Z"));
         store.remove_account("github.com/zed").unwrap();
         assert_eq!(store.accounts().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn remembers_which_account_a_repo_uses() {
+        let sandbox = Sandbox::new();
+        let store = Store::open(Path::new(&sandbox.folder("data"))).unwrap();
+        store
+            .set_repo_account("repo-a", Some("github.com/amy"))
+            .unwrap();
+        store
+            .set_repo_account("repo-b", Some("github.com/amy"))
+            .unwrap();
+        store
+            .set_repo_account("repo-a", Some("github.com/zed"))
+            .unwrap();
+        assert_eq!(store.repo_accounts().unwrap()["repo-a"], "github.com/zed");
+
+        store.set_repo_account("repo-a", None).unwrap();
+        assert!(!store.repo_accounts().unwrap().contains_key("repo-a"));
+
+        // Signing out sends the repos that used the account back to git's own sign-in.
+        store.remove_account("github.com/amy").unwrap();
+        assert!(store.repo_accounts().unwrap().is_empty());
     }
 
     #[test]
