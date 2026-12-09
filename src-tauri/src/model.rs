@@ -175,6 +175,49 @@ pub struct ScanSummary {
     pub unreachable: Vec<String>,
 }
 
+/// What a repo needs and carries before it is published.
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct PublishPlan {
+    /// A repo name taken from the folder, which GitHub accepts.
+    pub suggested_name: String,
+    pub branch: String,
+    pub commits: u32,
+    /// Files in the history whose names suggest passwords or keys.
+    pub secrets: Vec<String>,
+    /// Files in the history over GitHub's 100 MB limit, which would stop the push.
+    pub large: Vec<SizedPath>,
+    /// Why the name cannot be used, if it cannot.
+    pub name_problem: Option<String>,
+    /// The API call and git commands, as they will run.
+    pub steps: Vec<String>,
+}
+
+#[derive(Deserialize, TS, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct PublishRequest {
+    /// The signed-in account that creates the repo. Empty when not chosen yet.
+    pub account: String,
+    /// An organisation to create it under. `None` is the account itself.
+    pub owner: Option<String>,
+    pub name: String,
+    pub description: String,
+    pub private: bool,
+}
+
+/// The repo exists on GitHub once this is returned.
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct PublishReport {
+    pub url: String,
+    /// False when the push failed. The new remote stays, so the push can be retried.
+    pub pushed: bool,
+    pub error: Option<String>,
+}
+
 /// What a fetch of every repo did.
 #[derive(Serialize, TS, Clone, Debug, Default)]
 #[serde(rename_all = "camelCase")]

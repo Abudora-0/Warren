@@ -77,6 +77,17 @@ impl Http {
     }
 }
 
+impl Http {
+    pub fn post_json(&self, url: &str, token: &str, body: &Value) -> Result<Reply> {
+        let request = self
+            .agent
+            .post(url)
+            .header("Accept", "application/vnd.github+json")
+            .header("Authorization", &format!("Bearer {token}"));
+        reply(request.send_json(body))
+    }
+}
+
 fn reply(
     result: std::result::Result<ureq::http::Response<ureq::Body>, ureq::Error>,
 ) -> Result<Reply> {
