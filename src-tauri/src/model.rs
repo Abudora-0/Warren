@@ -593,6 +593,29 @@ pub struct Backup {
     pub force_needed: bool,
 }
 
+/// How a repo's account was found.
+#[derive(Serialize, TS, Clone, Copy, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub enum How {
+    /// The person picked it for this repo.
+    Chosen,
+    /// It is the account mapped to the remote's SSH alias in Settings.
+    Alias,
+    /// Its login is the remote's owner.
+    Owner,
+}
+
+/// The account that speaks for one repo.
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct ResolvedAccount {
+    /// An account id, `host/login`.
+    pub account: String,
+    pub how: How,
+}
+
 /// Permission to replace the commits on a remote with the rewritten ones.
 #[derive(Deserialize, TS, Clone, Debug)]
 #[serde(rename_all = "camelCase")]

@@ -1,13 +1,16 @@
+use std::collections::HashMap;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use tauri::AppHandle;
 
 use super::accounts::online;
-use super::sync::{access_for, without_port};
+use super::sync::resolved_for;
 use super::{blocking, AppState};
 use crate::error::{Result, WarrenError};
 use crate::github::checks::{self, Outcome};
 use crate::github::client::{Http, Urls};
+use crate::github::resolve::{is_alias, without_port};
+use crate::github::secrets::Vault;
 use crate::model::{CiAnswer, Remote, Repo};
 use crate::platform;
 
@@ -25,10 +28,11 @@ fn check(state: &AppState, id: &str) -> Result<CiAnswer> {
         .repo(id)?
         .ok_or_else(|| WarrenError::Invalid("That repo is no longer in Warren.".into()))?;
     let urls = Urls::from_env();
+    let aliases = state.store.ssh_aliases()?;
     let Some(remote) = repo
         .remote
         .as_ref()
-        .filter(|remote| on_github(remote, &urls))
+        .filter(|remote| speaks_to_api(remote, &urls, &aliases))
     else {
         return Ok(CiAnswer::default());
     };
@@ -36,9 +40,15 @@ fn check(state: &AppState, id: &str) -> Result<CiAnswer> {
         return Ok(CiAnswer::default());
     };
     online(state)?;
-    let Some(credential) = access_for(state, &repo, remote)?.credential else {
+    let Some((account, _)) = resolved_for(state, &repo, remote)? else {
         return Ok(CiAnswer::default());
     };
+    let token = Vault::new().load(&account.id)?.ok_or_else(|| {
+        WarrenError::Auth(format!(
+            "Warren no longer has the sign-in for {}. Sign in again in Settings.",
+            account.login
+        ))
+    })?;
     let now = now();
     if let Some(until) = state.ci.limited(now) {
         return Ok(limited(until));
@@ -49,12 +59,11 @@ fn check(state: &AppState, id: &str) -> Result<CiAnswer> {
         reference: &reference.name,
         branch: reference.is_branch.then_some(reference.name.as_str()),
     };
-    let account = format!("{}/{}", credential.host, credential.login);
     let outcome = checks::refresh(
         &Http::new(),
         &urls,
-        &credential.token,
-        &account,
+        &token,
+        &account.id,
         &state.ci,
         &target,
         now,
@@ -77,10 +86,11 @@ pub fn open_ci_page(state: tauri::State<AppState>, id: String, page: String) -> 
         .repo(&id)?
         .ok_or_else(|| WarrenError::Invalid("That repo is no longer in Warren.".into()))?;
     let urls = Urls::from_env();
+    let aliases = state.store.ssh_aliases()?;
     let url = repo
         .remote
         .as_ref()
-        .filter(|remote| on_github(remote, &urls))
+        .filter(|remote| speaks_to_api(remote, &urls, &aliases))
         .and_then(|remote| page_url(remote, &urls, &page))
         .ok_or_else(|| WarrenError::Invalid("This repo has no page on GitHub.".into()))?;
     platform::open_url(&url)?;
@@ -112,13 +122,13 @@ fn limited(until: i64) -> CiAnswer {
     }
 }
 
-/// The API only knows the host Warren was set up for.
-fn on_github(remote: &Remote, urls: &Urls) -> bool {
+/// The API only knows the host Warren was set up for. An SSH alias the person mapped to an
+/// account stands for that host, over https or ssh alike, since the API needs no git login.
+fn speaks_to_api(remote: &Remote, urls: &Urls, aliases: &HashMap<String, String>) -> bool {
     !remote.host.is_empty()
         && !remote.owner.is_empty()
         && !remote.repo.is_empty()
-        && remote.url.starts_with("https://")
-        && without_port(urls.host()) == remote.host
+        && (without_port(urls.host()) == remote.host || is_alias(remote, aliases))
 }
 
 struct Reference {
@@ -196,15 +206,19 @@ mod tests {
     }
 
     #[test]
-    fn only_https_remotes_on_the_configured_host_are_asked_about() {
+    fn only_remotes_on_the_configured_host_or_a_mapped_alias_are_asked_about() {
+        let none = HashMap::new();
         let url = "https://github.com/amy/app.git";
-        assert!(on_github(&remote(url, "github.com"), &urls()));
-        assert!(!on_github(&remote(url, "gitlab.com"), &urls()));
-        assert!(!on_github(
-            &remote("git@github.com:amy/app.git", "github.com"),
-            &urls()
-        ));
-        assert!(!on_github(&remote("/some/folder", ""), &urls()));
+        assert!(speaks_to_api(&remote(url, "github.com"), &urls(), &none));
+        assert!(!speaks_to_api(&remote(url, "gitlab.com"), &urls(), &none));
+        // The API needs no git login, so an ssh remote is fine.
+        let ssh = remote("git@github.com:amy/app.git", "github.com");
+        assert!(speaks_to_api(&ssh, &urls(), &none));
+        assert!(!speaks_to_api(&remote("/some/folder", ""), &urls(), &none));
+        let work = remote("git@github-work:acme/app.git", "github-work");
+        assert!(!speaks_to_api(&work, &urls(), &none));
+        let mapped = HashMap::from([("github-work".to_string(), "github.com/bob".to_string())]);
+        assert!(speaks_to_api(&work, &urls(), &mapped));
     }
 
     #[test]

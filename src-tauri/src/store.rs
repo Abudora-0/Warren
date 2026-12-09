@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS repos (id TEXT PRIMARY KEY, data TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS settings (id INTEGER PRIMARY KEY CHECK (id = 0), data TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS accounts (id TEXT PRIMARY KEY, data TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS repo_accounts (repo_id TEXT PRIMARY KEY, account_id TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS ssh_aliases (alias TEXT PRIMARY KEY, account_id TEXT NOT NULL);
 ";
 
 pub struct Store {
@@ -133,11 +134,35 @@ impl Store {
             "DELETE FROM repo_accounts WHERE account_id = ?1",
             params![id],
         )?;
+        transaction.execute("DELETE FROM ssh_aliases WHERE account_id = ?1", params![id])?;
         transaction.commit()?;
         Ok(())
     }
 
-    /// Which account each repo signs in with, by repo id. Repos not listed use git's own.
+    /// SSH aliases mapped to an account id, by alias in lower case.
+    pub fn ssh_aliases(&self) -> Result<HashMap<String, String>> {
+        let connection = self.lock();
+        let mut query = connection.prepare("SELECT alias, account_id FROM ssh_aliases")?;
+        let rows = query.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    pub fn set_ssh_alias(&self, alias: &str, account_id: Option<&str>) -> Result<()> {
+        let connection = self.lock();
+        match account_id {
+            Some(account_id) => connection.execute(
+                "INSERT OR REPLACE INTO ssh_aliases (alias, account_id) VALUES (?1, ?2)",
+                params![alias, account_id],
+            )?,
+            None => {
+                connection.execute("DELETE FROM ssh_aliases WHERE alias = ?1", params![alias])?
+            }
+        };
+        Ok(())
+    }
+
+    /// What was chosen for each repo, by repo id: an account id, or `own` for git's own
+    /// sign-in. Repos not listed follow the automatic rules.
     pub fn repo_accounts(&self) -> Result<HashMap<String, String>> {
         let connection = self.lock();
         let mut query = connection.prepare("SELECT repo_id, account_id FROM repo_accounts")?;
@@ -145,6 +170,7 @@ impl Store {
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
+    /// `None` goes back to the automatic rules.
     pub fn set_repo_account(&self, repo_id: &str, account_id: Option<&str>) -> Result<()> {
         let connection = self.lock();
         match account_id {
@@ -273,6 +299,36 @@ mod tests {
         // Signing out sends the repos that used the account back to git's own sign-in.
         store.remove_account("github.com/amy").unwrap();
         assert!(store.repo_accounts().unwrap().is_empty());
+    }
+
+    #[test]
+    fn remembers_handing_a_repo_to_gits_own_sign_in_and_ssh_aliases() {
+        let sandbox = Sandbox::new();
+        let store = Store::open(Path::new(&sandbox.folder("data"))).unwrap();
+        // "own" is a choice of its own, not the same as having no choice.
+        store.set_repo_account("repo-a", Some("own")).unwrap();
+        assert_eq!(store.repo_accounts().unwrap()["repo-a"], "own");
+
+        store
+            .set_ssh_alias("github-work", Some("github.com/bob"))
+            .unwrap();
+        store
+            .set_ssh_alias("github-home", Some("github.com/amy"))
+            .unwrap();
+        store
+            .set_ssh_alias("github-work", Some("github.com/amy"))
+            .unwrap();
+        assert_eq!(
+            store.ssh_aliases().unwrap()["github-work"],
+            "github.com/amy"
+        );
+        store.set_ssh_alias("github-home", None).unwrap();
+        assert_eq!(store.ssh_aliases().unwrap().len(), 1);
+
+        // Signing out drops the aliases that pointed at the account, and keeps "own".
+        store.remove_account("github.com/amy").unwrap();
+        assert!(store.ssh_aliases().unwrap().is_empty());
+        assert_eq!(store.repo_accounts().unwrap()["repo-a"], "own");
     }
 
     #[test]

@@ -137,7 +137,13 @@ fn talk(git: &Git, repo: &Path, args: &[&str], access: &Access, cancel: &AtomicB
     git.run_remote(&call, cancel)
         .map(drop)
         .map_err(|error| match error {
-            WarrenError::Git(text) => explain(&clean(&text, access), access.credential.is_some()),
+            WarrenError::Git(text) => explain(
+                &clean(&text, access),
+                access
+                    .credential
+                    .as_ref()
+                    .map(|credential| credential.login.as_str()),
+            ),
             other => other,
         })
 }
@@ -212,24 +218,38 @@ fn hide_logins(text: &str) -> String {
     out
 }
 
-/// Plain words for what git said. `warren` is whether Warren's own sign-in was offered.
-fn explain(text: &str, warren: bool) -> WarrenError {
+/// Plain words for what git said. `login` is the account Warren's sign-in was offered for.
+fn explain(text: &str, login: Option<&str>) -> WarrenError {
     let has = |needles: &[&str]| needles.iter().any(|needle| text.contains(needle));
 
+    if has(&["Permission denied (publickey"]) {
+        return WarrenError::Auth(
+            "SSH was refused. The key your ssh config uses for this host is not allowed on this repo, so it may belong to another account. Warren does not manage SSH keys: check which key this host or alias uses.".into(),
+        );
+    }
+    // Checked before the network failures, since git words this as "unable to access".
+    if has(&["returned error: 403", "denied to"]) {
+        return WarrenError::Auth(match login {
+            Some(login) => format!(
+                "{login} is signed in, but GitHub says it may not do that on this repo. The repo may belong to another account. Choose a different account for it in the bar above."
+            ),
+            None => "GitHub refused. Git is not signed in as an account that may do that here. Choose an account for this repo in the bar above.".into(),
+        });
+    }
     if has(&[
         "Authentication failed",
         "could not read Username",
         "could not read Password",
         "terminal prompts disabled",
-        "Permission denied (publickey",
         "Invalid username or password",
         "Repository not found",
         "returned error: 401",
     ]) {
-        return WarrenError::Auth(if warren {
-            "GitHub did not accept Warren's sign-in for this repo. It may have been cancelled or may not reach this repo. Sign in again in Settings.".into()
-        } else {
-            "Git has no sign-in it can use for this remote. For a GitHub repo, sign in under Settings and choose that account for it here.".into()
+        return WarrenError::Auth(match login {
+            Some(login) => format!(
+                "GitHub did not accept the sign-in for {login} on this repo. That account may not have access to it, since GitHub reports a private repo as not found. Choose another account for it in the bar above, or Git's own."
+            ),
+            None => "Git has no sign-in it can use for this remote. For a GitHub repo, sign in under Settings and choose that account for it here.".into(),
         });
     }
     if has(&["Host key verification failed"]) {
@@ -520,7 +540,7 @@ mod tests {
 
     #[test]
     fn says_what_went_wrong_in_plain_words() {
-        let kind = |text: &str, warren: bool| match explain(text, warren) {
+        let kind = |text: &str, warren: bool| match explain(text, warren.then_some("amy")) {
             WarrenError::Auth(_) => "auth",
             WarrenError::Network(_) => "network",
             WarrenError::Invalid(_) => "invalid",
@@ -556,9 +576,42 @@ mod tests {
             "invalid"
         );
         assert_eq!(kind("something nobody planned for", false), "git");
-        let own = explain("Authentication failed", true).to_string();
-        let other = explain("Authentication failed", false).to_string();
-        assert!(own.contains("Warren's sign-in") && !other.contains("Warren's sign-in"));
+        let own = explain("Authentication failed", Some("amy")).to_string();
+        let other = explain("Authentication failed", None).to_string();
+        assert!(own.contains("for amy") && !other.contains("amy"));
+    }
+
+    #[test]
+    fn explains_a_wrong_account_by_name() {
+        let denied = "remote: Permission to acme/app.git denied to bob.
+fatal: unable to access 'https://github.com/acme/app.git/': The requested URL returned error: 403";
+        let WarrenError::Auth(message) = explain(denied, Some("bob")) else {
+            panic!("a 403 is not a network problem");
+        };
+        assert!(
+            message.contains("bob") && message.contains("another account"),
+            "{message}"
+        );
+        assert!(matches!(explain(denied, None), WarrenError::Auth(_)));
+
+        let hidden = "remote: Repository not found.
+fatal: repository 'https://github.com/acme/app/' not found";
+        let WarrenError::Auth(message) = explain(hidden, Some("bob")) else {
+            panic!("expected an auth error");
+        };
+        assert!(
+            message.contains("bob") && message.contains("private repo"),
+            "{message}"
+        );
+
+        let key = "git@github-work: Permission denied (publickey).";
+        let WarrenError::Auth(message) = explain(key, None) else {
+            panic!("expected an auth error");
+        };
+        assert!(
+            message.contains("SSH") && !message.contains("sign in under Settings"),
+            "{message}"
+        );
     }
 
     #[test]

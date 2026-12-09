@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -9,6 +10,7 @@ use super::{blocking, lock, AppState};
 use crate::error::{Result, WarrenError};
 use crate::github::auth::{self, Outcome};
 use crate::github::client::{Http, Urls};
+use crate::github::resolve;
 use crate::github::secrets::Vault;
 use crate::model::{Account, SignIn};
 use crate::platform;
@@ -129,6 +131,37 @@ pub fn github_sign_out(state: State<AppState>, id: String) -> Result<Vec<Account
     // What it was allowed to see must not outlive it.
     state.ci.clear();
     state.store.accounts()
+}
+
+/// SSH aliases mapped to an account id.
+#[tauri::command(async)]
+pub fn list_ssh_aliases(state: State<AppState>) -> Result<HashMap<String, String>> {
+    state.store.ssh_aliases()
+}
+
+/// Maps an alias from the person's ssh config, such as `github-work`, to an account, so that
+/// repos using it are looked up as that account. `None` removes the mapping.
+#[tauri::command(async)]
+pub fn set_ssh_alias(
+    state: State<AppState>,
+    alias: String,
+    account: Option<String>,
+) -> Result<HashMap<String, String>> {
+    let alias = alias.trim().to_lowercase();
+    if !resolve::valid_alias(&alias) {
+        return Err(WarrenError::Invalid(
+            "An alias is a host name from your ssh config: letters, digits, dots, dashes and underscores.".into(),
+        ));
+    }
+    if let Some(account) = &account {
+        if !state.store.accounts()?.iter().any(|a| &a.id == account) {
+            return Err(WarrenError::Invalid(
+                "That account is no longer signed in.".into(),
+            ));
+        }
+    }
+    state.store.set_ssh_alias(&alias, account.as_deref())?;
+    state.store.ssh_aliases()
 }
 
 fn now() -> i64 {

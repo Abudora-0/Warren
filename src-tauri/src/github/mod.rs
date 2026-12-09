@@ -4,4 +4,5 @@ pub mod auth;
 pub mod checks;
 pub mod client;
 pub mod publish;
+pub mod resolve;
 pub mod secrets;

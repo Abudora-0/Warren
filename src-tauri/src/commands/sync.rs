@@ -13,8 +13,10 @@ use super::{blocking, lock, repos, AppState};
 use crate::error::{Result, WarrenError};
 use crate::git::network::{self, Access, Credential};
 use crate::git::runner::Git;
+use crate::github::client::Urls;
+use crate::github::resolve::{self, without_port, OWN};
 use crate::github::secrets::Vault;
-use crate::model::{Account, FetchAll, Remote, Repo, SyncFailure};
+use crate::model::{Account, FetchAll, How, Remote, Repo, ResolvedAccount, SyncFailure};
 
 /// How many repos "Fetch all" talks to at once.
 const AT_ONCE: usize = 3;
@@ -202,12 +204,31 @@ pub fn list_repo_accounts(state: State<AppState>) -> Result<HashMap<String, Stri
     state.store.repo_accounts()
 }
 
-/// `None` hands the repo back to git's own sign-in.
+/// The account that speaks for each repo that has one, and how Warren found it.
+#[tauri::command(async)]
+pub fn resolve_accounts(state: State<AppState>) -> Result<HashMap<String, ResolvedAccount>> {
+    let mut found = HashMap::new();
+    for repo in state.store.repos()? {
+        let Some(remote) = &repo.remote else { continue };
+        if let Some((account, how)) = resolved_for(&state, &repo, remote)? {
+            found.insert(
+                repo.id.clone(),
+                ResolvedAccount {
+                    account: account.id,
+                    how,
+                },
+            );
+        }
+    }
+    Ok(found)
+}
+
+/// `None` goes back to the automatic rules, and `own` hands the repo to git's own sign-in.
 #[tauri::command(async)]
 pub fn set_repo_account(state: State<AppState>, id: String, account: Option<String>) -> Result<()> {
     state.repo_path(&id)?;
-    if let Some(account) = &account {
-        if !state.store.accounts()?.iter().any(|a| &a.id == account) {
+    if let Some(account) = account.as_deref().filter(|account| *account != OWN) {
+        if !state.store.accounts()?.iter().any(|a| a.id == account) {
             return Err(WarrenError::Invalid(
                 "That account is no longer signed in.".into(),
             ));
@@ -227,32 +248,32 @@ pub(super) fn reaches_network(remote: &Remote) -> bool {
     !remote.host.is_empty()
 }
 
-/// Warren's sign-in is offered only where the person chose it, and only over https.
-fn chosen_account<'a>(
+/// The account for a repo and how it was found, from what is stored and the automatic rules.
+pub(super) fn resolved_for(
+    state: &AppState,
+    repo: &Repo,
     remote: &Remote,
-    chosen: Option<&str>,
-    accounts: &'a [Account],
-) -> Option<&'a Account> {
-    if !remote.url.starts_with("https://") {
-        return None;
-    }
-    let chosen = chosen?;
-    accounts
-        .iter()
-        .find(|account| account.id == chosen && without_port(&account.host) == remote.host)
+) -> Result<Option<(Account, How)>> {
+    let choice = state.store.repo_accounts()?.remove(&repo.id);
+    let accounts = state.store.accounts()?;
+    let aliases = state.store.ssh_aliases()?;
+    let urls = Urls::from_env();
+    let found = resolve::resolve(remote, choice.as_deref(), &accounts, &aliases, urls.host());
+    Ok(found.map(|found| (found.account.clone(), found.how)))
 }
 
-/// Remotes are parsed without their port, so an account's host is compared the same way.
-pub(super) fn without_port(host: &str) -> &str {
-    host.split(':').next().unwrap_or(host)
+/// A token only travels over https, to the host it belongs to. Over ssh, git uses its keys.
+fn may_carry_token(remote: &Remote, account: &Account) -> bool {
+    remote.url.starts_with("https://") && without_port(&account.host) == remote.host
 }
 
 pub(super) fn access_for(state: &AppState, repo: &Repo, remote: &Remote) -> Result<Access> {
-    let chosen = state.store.repo_accounts()?.remove(&repo.id);
-    let accounts = state.store.accounts()?;
-    let Some(account) = chosen_account(remote, chosen.as_deref(), &accounts) else {
+    let Some((account, _)) = resolved_for(state, repo, remote)? else {
         return Ok(Access::default());
     };
+    if !may_carry_token(remote, &account) {
+        return Ok(Access::default());
+    }
     let token = Vault::new().load(&account.id)?.ok_or_else(|| {
         WarrenError::Auth(format!(
             "Warren no longer has the sign-in for {}. Sign in again in Settings.",
@@ -293,33 +314,31 @@ mod tests {
     }
 
     #[test]
-    fn offers_warrens_sign_in_only_where_it_was_chosen_and_can_work() {
-        let accounts = [account("amy", "github.com"), account("zed", "github.com")];
-        let https = remote("https://github.com/amy/app.git", "github.com");
-
-        assert_eq!(chosen_account(&https, None, &accounts), None);
-        let picked = chosen_account(&https, Some("github.com/zed"), &accounts);
-        assert_eq!(picked.map(|a| a.login.as_str()), Some("zed"));
-        // Signed out since it was chosen.
-        assert_eq!(
-            chosen_account(&https, Some("github.com/gone"), &accounts),
-            None
-        );
-        // A token means nothing to ssh, and nothing to another host.
-        let ssh = remote("git@github.com:amy/app.git", "github.com");
-        assert_eq!(
-            chosen_account(&ssh, Some("github.com/amy"), &accounts),
-            None
-        );
-        let other = remote("https://gitlab.com/amy/app.git", "gitlab.com");
-        assert_eq!(
-            chosen_account(&other, Some("github.com/amy"), &accounts),
-            None
-        );
+    fn a_token_goes_only_over_https_to_the_host_it_belongs_to() {
+        let amy = account("amy", "github.com");
+        assert!(may_carry_token(
+            &remote("https://github.com/amy/app.git", "github.com"),
+            &amy
+        ));
+        // Not to ssh, where git uses its keys, and not to another host or an alias.
+        assert!(!may_carry_token(
+            &remote("git@github.com:amy/app.git", "github.com"),
+            &amy
+        ));
+        assert!(!may_carry_token(
+            &remote("https://gitlab.com/amy/app.git", "gitlab.com"),
+            &amy
+        ));
+        assert!(!may_carry_token(
+            &remote("https://github-work/amy/app.git", "github-work"),
+            &amy
+        ));
         // A sign-in on a custom port still belongs to its host.
-        let local = [account("amy", "127.0.0.1:8765")];
-        let remote = remote("https://127.0.0.1:8765/amy/app.git", "127.0.0.1");
-        assert!(chosen_account(&remote, Some("127.0.0.1:8765/amy"), &local).is_some());
+        let local = account("amy", "127.0.0.1:8765");
+        assert!(may_carry_token(
+            &remote("https://127.0.0.1:8765/amy/app.git", "127.0.0.1"),
+            &local
+        ));
     }
 
     #[test]
