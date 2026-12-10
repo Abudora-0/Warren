@@ -16,7 +16,8 @@ mod watcher;
 use tauri::Manager;
 
 use commands::{
-    accounts, changes, ci, history, init, publish, repos, rewrite, settings, sync, AppState,
+    accounts, changes, ci, history, init, publish, repos, rewrite, settings, sync, updates,
+    AppState,
 };
 
 pub fn run() {
@@ -26,6 +27,8 @@ pub fn run() {
             tray::show_window(app)
         }))
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .on_window_event(tray::on_window_event)
         .setup(|app| {
             let folder = platform::data_dir().ok_or("APPDATA is not set")?;
@@ -67,6 +70,11 @@ pub fn run() {
             rewrite::push_rewritten,
             ci::refresh_ci,
             ci::open_ci_page,
+            ci::ci_log,
+            ci::ci_rerun,
+            ci::notify_ci_failure,
+            updates::check_update,
+            updates::install_update,
             sync::resolve_accounts,
             accounts::list_ssh_aliases,
             accounts::set_ssh_alias,

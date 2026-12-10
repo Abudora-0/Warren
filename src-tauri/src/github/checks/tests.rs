@@ -295,3 +295,21 @@ fn asks_with_the_token_and_only_reads() {
         .iter()
         .all(|request| request.contains("authorization: bearer gho_secret")));
 }
+
+#[test]
+fn only_actions_checks_carry_a_job_and_run() {
+    let check =
+        |slug: &str, url: &str| serde_json::json!({ "app": { "slug": slug }, "details_url": url });
+    let url = "https://github.com/a/b/actions/runs/123/job/456?pr=1";
+    assert_eq!(
+        actions_ids(&check("github-actions", url)),
+        Some(("123".into(), "456".into()))
+    );
+    assert_eq!(actions_ids(&check("some-other-ci", url)), None);
+    assert_eq!(
+        actions_ids(&check("github-actions", "https://x.test/build/1")),
+        None
+    );
+    let odd = "https://github.com/a/b/actions/runs/1/job/../../x";
+    assert_eq!(actions_ids(&check("github-actions", odd)), None);
+}

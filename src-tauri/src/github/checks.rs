@@ -250,7 +250,8 @@ impl Tally {
                 (Some("completed"), conclusion) => finished(conclusion),
                 _ => Some(CiState::Running),
             };
-            self.count(found, &run["name"], &run["html_url"]);
+            let ids = actions_ids(run);
+            self.count(found, &run["name"], &run["html_url"], ids);
         }
     }
 
@@ -263,19 +264,28 @@ impl Tally {
                 Some("pending") => Some(CiState::Running),
                 _ => None,
             };
-            self.count(found, &status["context"], &status["target_url"]);
+            self.count(found, &status["context"], &status["target_url"], None);
         }
     }
 
-    fn count(&mut self, state: Option<CiState>, name: &Value, url: &Value) {
+    fn count(
+        &mut self,
+        state: Option<CiState>,
+        name: &Value,
+        url: &Value,
+        actions: Option<(String, String)>,
+    ) {
         match state {
             Some(CiState::Passing) => self.passed += 1,
             Some(CiState::Running) => self.running += 1,
             Some(CiState::Failing) => {
                 self.failed += 1;
+                let (run, job) = actions.unzip();
                 self.failing.push(CiCheck {
                     name: name.as_str().unwrap_or("A check").to_string(),
                     url: url.as_str().map(str::to_string),
+                    job,
+                    run,
                 });
             }
             _ => {}
@@ -304,6 +314,25 @@ impl Tally {
             (CiState::None, "No checks have run on this commit.".into())
         }
     }
+}
+
+/// The workflow run and job behind a check, when GitHub Actions made it. Its address ends
+/// in `/actions/runs/<run>/job/<job>`.
+fn actions_ids(check: &Value) -> Option<(String, String)> {
+    if check["app"]["slug"].as_str() != Some("github-actions") {
+        return None;
+    }
+    let (_, tail) = check["details_url"]
+        .as_str()?
+        .split_once("/actions/runs/")?;
+    let (run, job) = tail.split_once("/job/")?;
+    let job = job.split(['?', '#', '/']).next()?;
+    (is_id(run) && is_id(job)).then(|| (run.to_string(), job.to_string()))
+}
+
+/// Ids are plain numbers, so nothing else is ever put into an address.
+pub fn is_id(text: &str) -> bool {
+    !text.is_empty() && text.len() <= 20 && text.bytes().all(|byte| byte.is_ascii_digit())
 }
 
 fn plural(count: u32) -> &'static str {

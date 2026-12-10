@@ -1,6 +1,7 @@
 //! The one place that makes HTTP requests.
 
 use std::env;
+use std::io::Read;
 use std::time::Duration;
 
 use serde_json::Value;
@@ -9,6 +10,9 @@ use ureq::Agent;
 use crate::error::{Result, WarrenError};
 
 const TIMEOUT: Duration = Duration::from_secs(10);
+const LOG_TIMEOUT: Duration = Duration::from_secs(60);
+const LOG_LIMIT: u64 = 100 * 1024 * 1024;
+const LOG_KEPT: usize = 256 * 1024;
 
 #[derive(Clone, Debug)]
 pub struct Urls {
@@ -104,6 +108,24 @@ impl Http {
 }
 
 impl Http {
+    /// For logs, which are plain text, large and slow to arrive. Only the end is kept.
+    /// GitHub answers with a redirect to its storage, which is followed without the token.
+    pub fn get_text(&self, url: &str, token: &str) -> Result<(u16, String)> {
+        let request = self
+            .agent
+            .get(url)
+            .header("Authorization", &format!("Bearer {token}"))
+            .config()
+            .timeout_global(Some(LOG_TIMEOUT))
+            .build();
+        let mut response = request.call().map_err(unreachable)?;
+        let status = response.status().as_u16();
+        let reader = response.body_mut().with_config().limit(LOG_LIMIT).reader();
+        let text = tail(reader, LOG_KEPT)
+            .map_err(|_| WarrenError::Network("The log stopped arriving.".into()))?;
+        Ok((status, text))
+    }
+
     pub fn post_json(&self, url: &str, token: &str, body: &Value) -> Result<Reply> {
         let request = self
             .agent
@@ -112,6 +134,24 @@ impl Http {
             .header("Authorization", &format!("Bearer {token}"));
         reply(request.send_json(body))
     }
+}
+
+/// The last `keep` bytes of a stream, without holding the rest.
+fn tail(mut reader: impl Read, keep: usize) -> std::io::Result<String> {
+    let mut kept = Vec::new();
+    let mut chunk = [0; 16 * 1024];
+    loop {
+        let read = reader.read(&mut chunk)?;
+        if read == 0 {
+            break;
+        }
+        kept.extend_from_slice(&chunk[..read]);
+        if kept.len() > keep * 2 {
+            kept.drain(..kept.len() - keep);
+        }
+    }
+    let from = kept.len().saturating_sub(keep);
+    Ok(String::from_utf8_lossy(&kept[from..]).into_owned())
 }
 
 fn reply(
@@ -169,6 +209,13 @@ mod tests {
             Err(other) => panic!("expected a network error, got {other}"),
             Ok(reply) => panic!("expected a network error, got status {}", reply.status),
         }
+    }
+
+    #[test]
+    fn keeps_only_the_end_of_a_long_answer() {
+        let long = "a".repeat(100_000) + "the end";
+        assert_eq!(tail(long.as_bytes(), 7).unwrap(), "the end");
+        assert_eq!(tail(&b"short"[..], 100).unwrap(), "short");
     }
 
     #[test]

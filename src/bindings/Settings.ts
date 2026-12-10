@@ -9,4 +9,16 @@ gitPath: string | null, defaultBranch: BranchName, trailerPatterns: Array<string
 /**
  * Stops every request to GitHub.
  */
-offline: boolean, };
+offline: boolean, 
+/**
+ * Look for a newer Warren when it starts. Installing is always asked about.
+ */
+checkUpdates: boolean, 
+/**
+ * Read check results and releases for repos that have an account.
+ */
+ciStatus: boolean, 
+/**
+ * Say so when a repo's checks start failing.
+ */
+ciNotifications: boolean, };

@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, TryLockError};
 use std::thread;
 
 use tauri::{AppHandle, State};
@@ -57,6 +57,12 @@ fn try_begin<'a>(state: &'a AppState, key: &str) -> Option<(Busy<'a>, Arc<Atomic
 pub(super) fn begin<'a>(state: &'a AppState, key: &str) -> Result<(Busy<'a>, Arc<AtomicBool>)> {
     try_begin(state, key)
         .ok_or_else(|| WarrenError::Invalid("Warren is already talking to this remote.".into()))
+}
+
+/// Whether anything is talking to a remote or changing a repo right now.
+pub(super) fn busy(state: &AppState) -> bool {
+    !lock(&state.syncing).is_empty()
+        || matches!(state.writing.try_lock(), Err(TryLockError::WouldBlock))
 }
 
 #[derive(Clone, Copy)]

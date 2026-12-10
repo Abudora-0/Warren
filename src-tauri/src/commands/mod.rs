@@ -10,6 +10,7 @@ pub mod repos;
 pub mod rewrite;
 pub mod settings;
 pub mod sync;
+pub mod updates;
 
 use std::collections::HashSet;
 use std::path::PathBuf;

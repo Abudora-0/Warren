@@ -92,6 +92,12 @@ pub struct Settings {
     pub warn_before_rewrite: bool,
     /// Stops every request to GitHub.
     pub offline: bool,
+    /// Look for a newer Warren when it starts. Installing is always asked about.
+    pub check_updates: bool,
+    /// Read check results and releases for repos that have an account.
+    pub ci_status: bool,
+    /// Say so when a repo's checks start failing.
+    pub ci_notifications: bool,
 }
 
 impl Default for Settings {
@@ -121,6 +127,9 @@ impl Default for Settings {
             start_with_windows: false,
             warn_before_rewrite: true,
             offline: false,
+            check_updates: true,
+            ci_status: true,
+            ci_notifications: true,
         }
     }
 }
@@ -658,6 +667,19 @@ pub enum CiState {
 pub struct CiCheck {
     pub name: String,
     pub url: Option<String>,
+    /// Set for GitHub Actions checks, which have a log and can be run again. Kept as text
+    /// because the numbers are too big for the screen's number type to be trusted with.
+    pub job: Option<String>,
+    pub run: Option<String>,
+}
+
+/// A newer Warren that can be installed.
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct UpdateInfo {
+    pub version: String,
+    pub current: String,
 }
 
 /// The result for one commit that has had a workflow run.

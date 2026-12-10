@@ -2,11 +2,13 @@ use std::collections::HashMap;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use tauri::AppHandle;
+use tauri_plugin_notification::NotificationExt;
 
 use super::accounts::online;
 use super::sync::resolved_for;
 use super::{blocking, AppState};
 use crate::error::{Result, WarrenError};
+use crate::github::actions;
 use crate::github::checks::{self, Outcome};
 use crate::github::client::{Http, Urls};
 use crate::github::resolve::{is_alias, without_port};
@@ -23,10 +25,10 @@ pub async fn refresh_ci(app: AppHandle, id: String) -> Result<CiAnswer> {
 }
 
 fn check(state: &AppState, id: &str) -> Result<CiAnswer> {
-    let repo = state
-        .store
-        .repo(id)?
-        .ok_or_else(|| WarrenError::Invalid("That repo is no longer in Warren.".into()))?;
+    let repo = known(state, id)?;
+    if !state.store.settings()?.ci_status {
+        return Ok(CiAnswer::default());
+    }
     let urls = Urls::from_env();
     let aliases = state.store.ssh_aliases()?;
     let Some(remote) = repo
@@ -40,15 +42,9 @@ fn check(state: &AppState, id: &str) -> Result<CiAnswer> {
         return Ok(CiAnswer::default());
     };
     online(state)?;
-    let Some((account, _)) = resolved_for(state, &repo, remote)? else {
+    let Some((account, token)) = sign_in_for(state, &repo, remote)? else {
         return Ok(CiAnswer::default());
     };
-    let token = Vault::new().load(&account.id)?.ok_or_else(|| {
-        WarrenError::Auth(format!(
-            "Warren no longer has the sign-in for {}. Sign in again in Settings.",
-            account.login
-        ))
-    })?;
     let now = now();
     if let Some(until) = state.ci.limited(now) {
         return Ok(limited(until));
@@ -63,7 +59,7 @@ fn check(state: &AppState, id: &str) -> Result<CiAnswer> {
         &Http::new(),
         &urls,
         &token,
-        &account.id,
+        &account,
         &state.ci,
         &target,
         now,
@@ -75,6 +71,94 @@ fn check(state: &AppState, id: &str) -> Result<CiAnswer> {
         },
         Outcome::Limited(until) => limited(until),
     })
+}
+
+fn known(state: &AppState, id: &str) -> Result<Repo> {
+    state
+        .store
+        .repo(id)?
+        .ok_or_else(|| WarrenError::Invalid("That repo is no longer in Warren.".into()))
+}
+
+/// The account that speaks for the repo, as its id and token.
+fn sign_in_for(state: &AppState, repo: &Repo, remote: &Remote) -> Result<Option<(String, String)>> {
+    let Some((account, _)) = resolved_for(state, repo, remote)? else {
+        return Ok(None);
+    };
+    let token = Vault::new().load(&account.id)?.ok_or_else(|| {
+        WarrenError::Auth(format!(
+            "Warren no longer has the sign-in for {}. Sign in again in Settings.",
+            account.login
+        ))
+    })?;
+    Ok(Some((account.id, token)))
+}
+
+/// What is needed to act on one check: the repo's address parts and a token.
+struct Action {
+    urls: Urls,
+    owner: String,
+    repo: String,
+    token: String,
+}
+
+fn action(state: &AppState, id: &str, number: &str) -> Result<Action> {
+    let none = || WarrenError::Invalid("This check cannot be opened from here.".into());
+    if !checks::is_id(number) {
+        return Err(none());
+    }
+    let repo = known(state, id)?;
+    let urls = Urls::from_env();
+    let aliases = state.store.ssh_aliases()?;
+    let remote = repo
+        .remote
+        .as_ref()
+        .filter(|remote| speaks_to_api(remote, &urls, &aliases) && plain(remote))
+        .ok_or_else(none)?;
+    online(state)?;
+    let (_, token) = sign_in_for(state, &repo, remote)?.ok_or_else(none)?;
+    Ok(Action {
+        owner: remote.owner.clone(),
+        repo: remote.repo.clone(),
+        urls,
+        token,
+    })
+}
+
+/// The end of a failed job's log.
+#[tauri::command]
+pub async fn ci_log(app: AppHandle, id: String, job: String) -> Result<String> {
+    blocking(app, move |_, state| {
+        let on = action(state, &id, &job)?;
+        actions::log(&Http::new(), &on.urls, &on.token, &on.owner, &on.repo, &job)
+    })
+    .await
+}
+
+/// Runs a workflow run's failed jobs again.
+#[tauri::command]
+pub async fn ci_rerun(app: AppHandle, id: String, run: String) -> Result<()> {
+    blocking(app, move |_, state| {
+        let on = action(state, &id, &run)?;
+        actions::rerun(&Http::new(), &on.urls, &on.token, &on.owner, &on.repo, &run)
+    })
+    .await
+}
+
+/// A Windows notification that a repo's checks started failing. The words are made here, so
+/// the screen can only say which repo.
+#[tauri::command(async)]
+pub fn notify_ci_failure(app: AppHandle, state: tauri::State<AppState>, id: String) -> Result<()> {
+    if !state.store.settings()?.ci_notifications {
+        return Ok(());
+    }
+    let repo = known(&state, &id)?;
+    app.notification()
+        .builder()
+        .title(format!("Checks failed in {}", repo.name))
+        .body("Open Warren to see what broke.")
+        .show()
+        .map_err(|error| WarrenError::Invalid(format!("Windows would not show it. {error}")))
 }
 
 /// Opens the repo's Actions or Releases page on GitHub in the browser. The address is built
@@ -102,17 +186,23 @@ fn page_url(remote: &Remote, urls: &Urls, page: &str) -> Option<String> {
         "actions" | "releases" => page,
         _ => return None,
     };
-    let plain = |name: &str| {
-        name.chars()
-            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
-    };
-    if !plain(&remote.owner) || !plain(&remote.repo) {
+    if !plain(remote) {
         return None;
     }
     Some(format!(
         "{}/{}/{}/{page}",
         urls.web, remote.owner, remote.repo
     ))
+}
+
+/// Whether the owner and name can be put into an address as they are.
+fn plain(remote: &Remote) -> bool {
+    let fine = |name: &str| {
+        name.chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
+            && name.chars().any(|c| c != '.')
+    };
+    fine(&remote.owner) && fine(&remote.repo)
 }
 
 fn limited(until: i64) -> CiAnswer {
