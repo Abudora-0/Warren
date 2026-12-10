@@ -17,27 +17,80 @@
 <body>
   <a class="skip" href="#main">Skip to content</a>
 
-  <header class="wrap top">
-    <a class="brand" href="#top" aria-label="Warren, home">
-      <img src="favicon.svg" alt="" width="34" height="34">
-      Warren
-    </a>
-    <nav class="nav" aria-label="Main">
-      <a href="#features">Features</a>
-      <a href="#download">Download</a>
-      <a class="btn btn--sm" href="https://github.com/Abudora-0/Warren">GitHub</a>
-    </nav>
+  <header class="bar" id="bar">
+    <div class="wrap top">
+      <a class="brand" href="#top" aria-label="Warren, home">
+        <img src="favicon.svg" alt="" width="34" height="34">
+        Warren
+      </a>
+      <nav class="nav" aria-label="Main">
+        <a href="#features">Features</a>
+        <a href="#github">GitHub sync</a>
+        <a href="#questions">Questions</a>
+        <a href="https://github.com/Abudora-0/Warren">Source</a>
+        <a class="btn btn--cta btn--sm" href="#download">Download</a>
+      </nav>
+    </div>
   </header>
 
   <main id="main">
     <section class="wrap hero" id="top">
-      <h1 class="hero__title">All your repos, one home.</h1>
-      <p class="hero__lead">Warren finds every git repo on your PC and shows what each one is up to. Open one to read its history, review changes and commit, all without a terminal.</p>
-      <div class="hero__actions">
-        <a class="btn btn--cta btn--lg" href="#download">Download for Windows</a>
-        <a class="btn btn--lg" href="https://github.com/Abudora-0/Warren">View on GitHub</a>
+      <div>
+        <h1 class="hero__title">All your repos,<br>one home.</h1>
+        <p class="hero__lead">Warren finds every git repo on your PC and shows what each one is up to. Read the history, review changes and commit without a terminal. Sign in to GitHub when you want to publish or watch your checks.</p>
+        <div class="hero__actions">
+          <a class="btn btn--cta btn--lg" href="#download">Download for Windows</a>
+          <a class="btn btn--lg" href="https://github.com/Abudora-0/Warren">View on GitHub</a>
+        </div>
+        <p class="hero__note">Version 1.1.0 for Windows. Needs git 2.30 or newer.</p>
       </div>
-      <p class="hero__note">Version 1.1.0. Windows only for now, and git needs to be installed.</p>
+
+      <svg class="warren" viewBox="0 0 520 480" role="img" aria-label="Repos linked by tunnels: one in sync, one with changes, one with failing checks, one local only">
+        <g class="warren__tunnels">
+          <path pathLength="1" d="M176 262 C 250 250, 270 130, 382 118"/>
+          <path pathLength="1" d="M176 262 C 270 270, 300 372, 396 366"/>
+          <path pathLength="1" d="M176 262 C 120 220, 150 110, 92 80"/>
+          <path pathLength="1" d="M176 262 C 150 340, 200 420, 252 424"/>
+          <path pathLength="1" d="M382 118 C 450 170, 470 240, 454 268"/>
+          <path pathLength="1" d="M252 424 C 310 440, 360 410, 396 366"/>
+        </g>
+        <g class="warren__node" style="--i:0">
+          <circle class="shade" cx="182" cy="268" r="60"/>
+          <circle class="n-sync" cx="176" cy="262" r="60"/>
+        </g>
+        <g class="warren__node" style="--i:1">
+          <circle class="shade" cx="387" cy="123" r="38"/>
+          <circle class="n-failed" cx="382" cy="118" r="38"/>
+        </g>
+        <g class="warren__node" style="--i:2">
+          <circle class="shade" cx="401" cy="371" r="32"/>
+          <circle class="n-attention" cx="396" cy="366" r="32"/>
+        </g>
+        <g class="warren__node" style="--i:3">
+          <circle class="shade" cx="96" cy="84" r="26"/>
+          <circle class="n-local" cx="92" cy="80" r="26"/>
+        </g>
+        <g class="warren__node" style="--i:4">
+          <circle class="shade" cx="256" cy="428" r="18"/>
+          <circle class="n-head" cx="252" cy="424" r="18"/>
+        </g>
+        <g class="warren__node" style="--i:5">
+          <circle class="shade" cx="458" cy="272" r="15"/>
+          <circle class="n-sync" cx="454" cy="268" r="15"/>
+        </g>
+        <g transform="translate(100 338)">
+          <g class="warren__tag" style="--i:0"><rect width="156" height="34" rx="17"/><text x="78" y="22">orchard-api, in sync</text></g>
+        </g>
+        <g transform="translate(298 36)">
+          <g class="warren__tag" style="--i:1"><rect width="170" height="34" rx="17"/><text x="85" y="22">ledger-cli, CI failing</text></g>
+        </g>
+        <g transform="translate(318 414)">
+          <g class="warren__tag" style="--i:2"><rect width="174" height="34" rx="17"/><text x="87" y="22">recipe-box, 3 changes</text></g>
+        </g>
+        <g transform="translate(20 122)">
+          <g class="warren__tag" style="--i:3"><rect width="150" height="34" rx="17"/><text x="75" y="22">dotfiles, local only</text></g>
+        </g>
+      </svg>
     </section>
 
     <section class="wrap demo" aria-labelledby="demo-title">
@@ -142,8 +195,8 @@
           <article class="room">
             <div>
               <h3 class="room__title">Fix commit messages</h3>
-              <p class="room__text">Edit the last commit, or reword older ones that you haven't pushed. Warren spots trailer lines that AI tools add and strips them if you ask.</p>
-              <p class="room__text">It saves a backup before every rewrite, so you can undo it.</p>
+              <p class="room__text">Edit the last commit or reword an older one. Warren spots trailer lines that AI tools add and strips them if you ask.</p>
+              <p class="room__text">It saves a backup before every rewrite, so you can undo it. If the commit was already pushed, Warren can replace it on the remote, and it refuses if the remote moved since you last fetched.</p>
             </div>
             <figure class="card" aria-label="Example message editor">
               <p class="card__label">Edit message for 3f9a1c2</p>
@@ -195,13 +248,67 @@
       </div>
     </section>
 
+    <section class="section section--cream" id="github" aria-labelledby="github-title">
+      <div class="wrap hub">
+        <div>
+          <h2 class="section__title" id="github-title">Connect GitHub when you need it</h2>
+          <p class="hub__lead">Everything above works without an account. Signing in adds publishing, CI results and releases.</p>
+          <dl class="stops">
+            <div class="stop">
+              <dt>Fetch, pull and push</dt>
+              <dd>Every repo gets the buttons, and the map has Fetch all. Pull only fast-forwards and push never forces.</dd>
+            </div>
+            <div class="stop">
+              <dt>Publish a folder</dt>
+              <dd>Warren shows what it will do first and warns about files over 100 MB or names that look like secrets, such as <span class="mono">.env</span>.</dd>
+            </div>
+            <div class="stop">
+              <dt>CI and releases</dt>
+              <dd>The map and timeline show whether checks pass, along with the latest release. Warren can notify you when one fails.</dd>
+            </div>
+            <div class="stop">
+              <dt>Several accounts</dt>
+              <dd>Each repo uses the account that matches its owner, an SSH alias you mapped, or the one you pick.</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="ci">
+          <div class="notice">
+            <img src="favicon.svg" alt="" width="34" height="34">
+            <p><strong id="ci-notice-title">Checks failed on pixel-garden</strong><span>build, on main</span></p>
+          </div>
+          <figure class="card" aria-label="Example failed check">
+            <div class="ci__head">
+              <p class="card__label">pixel-garden</p>
+              <span class="chip chip--mono">v2.3.0</span>
+              <span class="chip" id="ci-chip" role="status"><span class="dot fill--failed"></span>CI failing</span>
+            </div>
+            <p class="note">Read as mira-dev, which matches the repo's owner.</p>
+            <pre class="log" id="ci-log"><code>&gt; npm test
+FAIL src/garden.test.ts
+  expected 12 tiles, received 11
+<b>Error: Process completed with exit code 1.</b></code></pre>
+            <div class="row">
+              <button class="btn" type="button" id="ci-btn">Run failed jobs again</button>
+              <p class="note" id="ci-note">The end of the job's log.</p>
+            </div>
+          </figure>
+        </div>
+      </div>
+    </section>
+
     <section class="band" aria-labelledby="local-title">
       <div class="wrap">
         <h2 class="band__title" id="local-title">It stays on your PC.</h2>
         <div class="facts">
           <div class="fact">
-            <h3 class="fact__title">No account, no telemetry</h3>
-            <p class="fact__text">Version 1 makes no network calls. The only ones planned go to GitHub, in v1.1.</p>
+            <h3 class="fact__title">No telemetry</h3>
+            <p class="fact__text">Apart from a check for a new version at start, Warren sends nothing until you sign in and act. Work offline stops all of it.</p>
+          </div>
+          <div class="fact">
+            <h3 class="fact__title">Your token stays in Windows</h3>
+            <p class="fact__text">It is kept in Windows Credential Manager only and scrubbed from every error message.</p>
           </div>
           <div class="fact">
             <h3 class="fact__title">Your own git</h3>
@@ -211,10 +318,34 @@
             <h3 class="fact__title">Backups before rewrites</h3>
             <p class="fact__text">Nothing destructive runs without your confirmation and an automatic backup.</p>
           </div>
-          <div class="fact">
-            <h3 class="fact__title">Quick to open</h3>
-            <p class="fact__text">The repo list loads from a cache first and refreshes behind it. It can also wait in the tray.</p>
-          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="questions" aria-labelledby="questions-title">
+      <div class="wrap faq">
+        <h2 class="section__title" id="questions-title">Common questions</h2>
+        <div class="faq__list">
+          <details name="faq" open>
+            <summary>Do I need a GitHub account?</summary>
+            <p>No. Scanning, history, diffs, commits, new repos and rewording all work without one. Sign in if you want to publish a folder or see CI results.</p>
+          </details>
+          <details name="faq">
+            <summary>Why does Windows warn me when I install it?</summary>
+            <p>The installer isn't code signed yet, so SmartScreen may stop it. Choose More info, then Run anyway. You can also build it from source.</p>
+          </details>
+          <details name="faq">
+            <summary>Will it change my repos on its own?</summary>
+            <p>Scanning and browsing only read. Warren writes to a repo when you ask it to, and asks again before anything destructive.</p>
+          </details>
+          <details name="faq">
+            <summary>How do updates work?</summary>
+            <p>Warren looks for a new version when it starts and asks before installing it. You can switch that off. If you have 0.1.0, install 1.1.0 by hand once.</p>
+          </details>
+          <details name="faq">
+            <summary>Is there a macOS or Linux version?</summary>
+            <p>No. Warren is Windows only for now.</p>
+          </details>
         </div>
       </div>
     </section>
@@ -223,10 +354,10 @@
       <div class="wrap get">
         <div>
           <h2 class="section__title" id="download-title">Get Warren</h2>
-          <p class="get__text">Warren runs on Windows. Install it, point it at the folders you keep code in, and it does the rest.</p>
+          <p class="get__text">Install it, then point it at the folders you keep code in. It needs Windows and git 2.30 or newer.</p>
           <div class="soon">
-            <h3 class="soon__title">Planned for v1.1</h3>
-            <p>GitHub sign-in, publishing a folder as a new repo, push, pull and fetch, and CI and release status.</p>
+            <h3 class="soon__title">New in 1.1.0</h3>
+            <p>GitHub sign-in, syncing with your remotes, publishing a folder, CI and release status, and updates from inside the app. <a class="text-link" href="https://github.com/Abudora-0/Warren/releases/latest">Read the release notes</a>.</p>
           </div>
         </div>
         <div class="get__box">
@@ -240,18 +371,58 @@
   </main>
 
   <footer class="foot">
-    <div class="wrap foot__row">
-      <a class="brand" href="#top">
-        <img src="favicon.svg" alt="" width="28" height="28">
-        Warren
-      </a>
-      <nav class="foot__links" aria-label="Project links">
-        <a href="https://github.com/Abudora-0/Warren">Source on GitHub</a>
-        <a href="https://github.com/Abudora-0/Warren/releases">Releases</a>
-        <a href="https://github.com/Abudora-0/Warren/blob/main/docs/SPEC.md">Spec</a>
-        <a href="https://github.com/Abudora-0/Warren/issues">Report a problem</a>
+    <div class="wrap foot__line" aria-hidden="true">
+      <span class="fill--sync"></span>
+      <span class="fill--attention"></span>
+      <span class="fill--failed"></span>
+      <span class="fill--local"></span>
+      <span class="fill--head"></span>
+    </div>
+
+    <div class="wrap foot__grid">
+      <div class="foot__intro">
+        <a class="brand" href="#top">
+          <img src="favicon.svg" alt="" width="40" height="40">
+          Warren
+        </a>
+        <p>All your repos, one home.</p>
+        <a class="btn btn--cta" href="#download">Download for Windows</a>
+      </div>
+      <nav aria-labelledby="foot-product">
+        <h2 id="foot-product">Product</h2>
+        <ul>
+          <li><a href="#features">Features</a></li>
+          <li><a href="#github">GitHub sync</a></li>
+          <li><a href="#download">Download</a></li>
+          <li><a href="https://github.com/Abudora-0/Warren/releases">Release notes</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="foot-project">
+        <h2 id="foot-project">Project</h2>
+        <ul>
+          <li><a href="https://github.com/Abudora-0/Warren">Source code</a></li>
+          <li><a href="https://github.com/Abudora-0/Warren/blob/main/docs/SPEC.md">Spec</a></li>
+          <li><a href="https://github.com/Abudora-0/Warren/blob/main/docs/DECISIONS.md">Design decisions</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="foot-help">
+        <h2 id="foot-help">Help</h2>
+        <ul>
+          <li><a href="#questions">Common questions</a></li>
+          <li><a href="https://github.com/Abudora-0/Warren/issues">Report a problem</a></li>
+          <li><a href="https://github.com/Abudora-0/Warren#develop">Build from source</a></li>
+        </ul>
       </nav>
     </div>
+
+    <div class="wrap foot__base">
+      <p>Warren 1.1.0 for Windows</p>
+      <a href="#top">Back to top</a>
+    </div>
+
+    <svg class="wrap foot__word" viewBox="0 0 1000 232" aria-hidden="true">
+      <text x="0" y="224" textLength="1000" lengthAdjust="spacingAndGlyphs">Warren</text>
+    </svg>
   </footer>
 
   <script src="app.js"></script>

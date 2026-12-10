@@ -309,3 +309,43 @@ for (const id of ["tpl", "branch"]) {
   });
 }
 renderCmds();
+
+// Header gets a surface once the page moves.
+const bar = $("#bar");
+const stick = () => bar.classList.toggle("bar--stuck", window.scrollY > 8);
+window.addEventListener("scroll", stick, { passive: true });
+stick();
+
+// GitHub vignette: run the failed job again and watch it pass.
+const ciBtn = $("#ci-btn");
+const ciLog = $("#ci-log");
+const failedLog = ciLog.innerHTML;
+
+function setCi(fill, label, title, note) {
+  $("#ci-chip").replaceChildren(el("span", `dot ${fill}`), document.createTextNode(label));
+  $("#ci-notice-title").textContent = title;
+  $("#ci-note").textContent = note;
+}
+
+function failCi() {
+  setCi("fill--failed", "CI failing", "Checks failed on pixel-garden", "The end of the job's log.");
+  ciLog.classList.remove("log--ok");
+  ciLog.innerHTML = failedLog;
+  ciBtn.textContent = "Run failed jobs again";
+}
+
+function passCi() {
+  setCi("fill--sync", "CI passing", "Checks passed on pixel-garden", "All checks passed.");
+  ciLog.classList.add("log--ok");
+  ciLog.textContent = "> npm test\nPASS src/garden.test.ts\n  12 tiles, 12 expected";
+  ciBtn.textContent = "Reset";
+  ciBtn.disabled = false;
+}
+
+ciBtn.addEventListener("click", () => {
+  if (ciBtn.textContent === "Reset") return failCi();
+  ciBtn.disabled = true;
+  setCi("dot--running", "CI running", "Checks running on pixel-garden", "Waiting for GitHub.");
+  ciLog.textContent = "> npm test\nRunning...";
+  setTimeout(passCi, 1800);
+});
