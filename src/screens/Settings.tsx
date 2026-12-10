@@ -1,5 +1,6 @@
 import { SHORTCUTS } from "../app/shortcuts";
 import { Sidebar } from "../app/Sidebar";
+import { ChecksCard, UpdatesCard } from "../components/CheckCards";
 import { GitHubCard } from "../components/GitHubCard";
 import { Notices } from "../components/Notices";
 import { BRANCH_OPTIONS, Segmented } from "../components/Segmented";
@@ -181,10 +182,18 @@ export function Settings() {
 
         <GitHubCard />
 
+        <div className="settings__columns">
+          <ChecksCard />
+          <UpdatesCard />
+        </div>
+
         <ShortcutsCard />
 
         <footer className="settings__footer muted">
-          <span>Warren is local-first. It reaches the network only when you sign in or use Fetch, Pull, Push and Publish.</span>
+          <span>
+            Warren is local-first. It reaches the network only to look for a new version at start, and
+            when you sign in, sync, publish or open a repo with an account. Work offline stops all of it.
+          </span>
         </footer>
       </div>
     </>

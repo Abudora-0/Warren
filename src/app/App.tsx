@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { ErrorBoundary } from "../components/ErrorBoundary";
+import { UpdateBanner } from "../components/UpdateBanner";
 import { BurrowMap } from "../screens/BurrowMap";
 import { ChangesDetail } from "../screens/ChangesDetail";
 import { CommitDetail } from "../screens/CommitDetail";
@@ -13,6 +14,7 @@ import { Settings } from "../screens/Settings";
 import { useAccounts } from "../state/accounts";
 import { useCi } from "../state/ci";
 import { useSync } from "../state/sync";
+import { useUpdates } from "../state/updates";
 import { useDetail } from "../state/detail";
 import { useRepos } from "../state/repos";
 import { useRouter, type Route } from "../state/router";
@@ -58,6 +60,7 @@ export function App() {
   const bootSync = useSync((s) => s.boot);
   const startCi = useCi((s) => s.start);
   const loadResolved = useSync((s) => s.loadResolved);
+  const lookForUpdate = useUpdates((s) => s.look);
   // Who speaks for a repo changes with sign-ins, aliases and remotes, not with every scan.
   const accountsKey = useAccounts((s) => s.accounts.map((a) => a.id).join(","));
   const aliasesKey = useAccounts((s) => JSON.stringify(s.aliases));
@@ -75,7 +78,8 @@ export function App() {
     void bootAccounts();
     void bootSync();
     startCi();
-  }, [boot, bootAccounts, bootSync, startCi]);
+    void lookForUpdate(false);
+  }, [boot, bootAccounts, bootSync, startCi, lookForUpdate]);
 
   useEffect(() => {
     void loadResolved();
@@ -88,6 +92,7 @@ export function App() {
   return (
     <div className="app">
       <TitleBar />
+      <UpdateBanner />
       <main className="app__screen">
         <ErrorBoundary key={route.screen}>
           <Screen route={route} />

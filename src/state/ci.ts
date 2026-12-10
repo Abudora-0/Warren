@@ -56,13 +56,21 @@ export const useCi = create<CiStore>((set, get) => {
     },
 
     refresh: async (repoId) => {
-      if (useSettings.getState().settings.offline || holding() || asking.has(repoId)) return;
+      const { offline, ciStatus } = useSettings.getState().settings;
+      if (offline || !ciStatus || holding() || asking.has(repoId)) return;
       asking.add(repoId);
       try {
         const answer = await api.refreshCi(repoId);
         if (answer.limitedUntil !== null) {
           set({ limitedUntil: answer.limitedUntil });
           return;
+        }
+        // The switch may have been turned off while GitHub was answering.
+        if (!useSettings.getState().settings.ciStatus) return;
+        // Only a change seen while running is news. What was already failing at start is not.
+        const before = get().reports[repoId]?.state;
+        if (before && before !== "failing" && answer.report?.state === "failing") {
+          api.notifyCiFailure(repoId).catch((error) => console.error("could not notify", error));
         }
         set((s) => ({
           limitedUntil: null,

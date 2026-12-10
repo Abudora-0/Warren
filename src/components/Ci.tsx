@@ -8,6 +8,7 @@ import { useAccounts } from "../state/accounts";
 import { OPEN_MS, useCi } from "../state/ci";
 import { useSettings } from "../state/settings";
 import { useSync } from "../state/sync";
+import { CiFailures } from "./CiFailures";
 import "./Ci.css";
 
 const BADGE: Partial<Record<CiState, string>> = {
@@ -53,6 +54,7 @@ export function CiRow({ repo }: { repo: Repo }) {
   const aliases = useAccounts((s) => s.aliases);
   const resolved = useSync((s) => s.resolved[repo.id]);
   const offline = useSettings((s) => s.settings.offline);
+  const enabled = useSettings((s) => s.settings.ciStatus);
   const report = reports[repo.id];
   const host = repo.remote?.host ?? "";
   const holding = limitedUntil !== null && limitedUntil * 1000 > Date.now();
@@ -67,9 +69,9 @@ export function CiRow({ repo }: { repo: Repo }) {
       if (!document.hidden) void refresh(repo.id);
     }, OPEN_MS);
     return () => clearInterval(timer);
-  }, [repo.id, resolved?.account, repo.headSha, repo.ahead, offline, refresh]);
+  }, [repo.id, resolved?.account, repo.headSha, repo.ahead, offline, enabled, refresh]);
 
-  if (!host || !canUse) return null;
+  if (!enabled || !host || !canUse) return null;
 
   if (!resolved) {
     return (
@@ -111,11 +113,12 @@ export function CiRow({ repo }: { repo: Repo }) {
         </span>
       </div>
       {report && report.failing.length > 0 && (
-        <ul className="ci__failing selectable">
-          {report.failing.map((check) => (
-            <li key={check.name}>{check.name}</li>
-          ))}
-        </ul>
+        <CiFailures
+          key={report.sha}
+          repoId={repo.id}
+          checks={report.failing}
+          onRerun={() => void refresh(repo.id)}
+        />
       )}
       {using && (
         <p className="muted ci__note">Read as {using.login}.</p>

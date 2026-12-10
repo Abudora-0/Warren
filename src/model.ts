@@ -47,6 +47,7 @@ export type { Rewritten } from "./bindings/Rewritten";
 export type { ScanProgress } from "./bindings/ScanProgress";
 export type { ScanSummary } from "./bindings/ScanSummary";
 export type { Settings } from "./bindings/Settings";
+export type { UpdateInfo } from "./bindings/UpdateInfo";
 export type { SignIn } from "./bindings/SignIn";
 export type { SizedPath } from "./bindings/SizedPath";
 export type { StepState } from "./bindings/StepState";

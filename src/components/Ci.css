@@ -30,6 +30,25 @@
   font-size: 13px;
 }
 
+.ci__failed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.ci__log {
+  max-height: 220px;
+  margin: 6px 0;
+  padding: 10px 12px;
+  overflow: auto;
+  border: var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--white);
+  font-size: 12px;
+  white-space: pre;
+}
+
 .ci__note {
   margin: 0;
   font-size: 13px;

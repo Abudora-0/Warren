@@ -30,6 +30,7 @@ import type {
   ScanProgress,
   ScanSummary,
   Settings,
+  UpdateInfo,
   SignIn,
 } from "../model";
 
@@ -97,6 +98,11 @@ export const api = {
   setSshAlias: (alias: string, account: string | null) =>
     invoke<Record<string, string>>("set_ssh_alias", { alias, account }),
   refreshCi: (id: string) => invoke<CiAnswer>("refresh_ci", { id }),
+  ciLog: (id: string, job: string) => invoke<string>("ci_log", { id, job }),
+  ciRerun: (id: string, run: string) => invoke<void>("ci_rerun", { id, run }),
+  notifyCiFailure: (id: string) => invoke<void>("notify_ci_failure", { id }),
+  checkUpdate: (asked: boolean) => invoke<UpdateInfo | null>("check_update", { asked }),
+  installUpdate: () => invoke<void>("install_update"),
   openCiPage: (id: string, page: "actions" | "releases") =>
     invoke<void>("open_ci_page", { id, page }),
   publishRepo: (id: string, request: PublishRequest) =>

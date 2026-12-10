@@ -4,7 +4,7 @@ import { useCi } from "./ci";
 import { useRepos } from "./repos";
 import { useSettings } from "./settings";
 
-const calls = vi.hoisted(() => ({ ids: [] as string[], answer: null as unknown, fail: null as string | null }));
+const calls = vi.hoisted(() => ({ ids: [] as string[], answer: null as unknown, fail: null as string | null, notified: [] as string[] }));
 
 vi.mock("../lib/ipc", () => ({
   api: {
@@ -13,6 +13,7 @@ vi.mock("../lib/ipc", () => ({
       if (calls.fail) throw new Error(calls.fail);
       return calls.answer;
     },
+    notifyCiFailure: async (id: string) => void calls.notified.push(id),
   },
   errorKind: () => null,
   errorMessage: (error: unknown) => (error as Error).message,
@@ -33,8 +34,9 @@ const future = () => Math.floor(Date.now() / 1000) + 600;
 beforeEach(() => {
   calls.ids = [];
   calls.fail = null;
+  calls.notified = [];
   useCi.setState({ reports: {}, errors: {}, limitedUntil: null });
-  useSettings.setState({ settings: { ...useSettings.getState().settings, offline: false } });
+  useSettings.setState({ settings: { ...useSettings.getState().settings, offline: false, ciStatus: true } });
 });
 
 test("keeps the report GitHub gave for the repo", async () => {
@@ -121,4 +123,26 @@ test("forgetting clears everything learned", () => {
   useCi.getState().forget();
 
   expect(useCi.getState()).toMatchObject({ reports: {}, errors: {}, limitedUntil: null });
+});
+
+test("notifies when checks start failing, not for what was failing already", async () => {
+  calls.answer = answer({ report: report("failing at start") });
+  await useCi.getState().refresh("a");
+  await useCi.getState().refresh("a");
+  expect(calls.notified).toEqual([]);
+
+  calls.answer = answer({ report: { ...report("running"), state: "running" } });
+  await useCi.getState().refresh("a");
+  calls.answer = answer({ report: report("failed again") });
+  await useCi.getState().refresh("a");
+
+  expect(calls.notified).toEqual(["a"]);
+});
+
+test("asks nothing while checks are switched off", async () => {
+  useSettings.setState({ settings: { ...useSettings.getState().settings, ciStatus: false } });
+
+  await useCi.getState().refresh("a");
+
+  expect(calls.ids).toEqual([]);
 });
