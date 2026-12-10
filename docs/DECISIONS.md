@@ -179,5 +179,19 @@ Choices made where the spec and the design canvas leave a gap or differ.
 - **Known limits.** A process running as the same Windows user can read another process's environment, so the token is visible to that user's own programs during a network call, and to hooks the repo runs on push. It is never in a process listing or a file. Windows crash dumps can contain memory, and Warren cannot prevent that. Warren writes no log files; the few messages it prints to stderr go through the same scrubbing.
 - **Bad networks.** The HTTP client has tests for a closed port, a server that never answers (ends at the timeout) and an answer that is not JSON (a captive portal page). None of them can show the token, and each ends in a plain sentence.
 - **Offline.** Every network command in the backend checks the switch first. On screen, Fetch, Pull, Push, Fetch all, Publish, sign-in, Check again and the force-with-lease push are all disabled with "Working offline". The lease push was the one that was not.
-- **Version.** 1.1.0 in `package.json`, `tauri.conf.json` and `Cargo.toml`.
+- **Version.** 1.1.0 (unchanged by the work below, since 1.1.0 was not released yet) in `package.json`, `tauri.conf.json` and `Cargo.toml`.
 - **Not done.** Code signing, an updater, and a check against real GitHub (the sign-in needs a registered OAuth app, which only the owner can create). The installer must be built with `WARREN_GITHUB_CLIENT_ID` set, or sign-in will say it is not set up.
+
+## Installer, updates and the last extras
+
+- **Branded installer.** The side and header pictures are drawn from the logo, the theme colours and Poppins by `scripts/installer-art.mjs`, and checked in as bitmaps because NSIS takes nothing else. The installer also carries publisher, homepage and copyright.
+- **Updates ask first.** The owner chose a look at start with a question before installing. The look can be switched off, does nothing offline, and is quiet when it fails. This is the one request Warren makes without being asked, and it changes the earlier rule that a signed-out Warren sends nothing.
+- **Only signed releases install.** Tauri's updater checks the download against a public key built into the app. The private key stays with the owner, outside the repo. A build made without a key does not look for updates at all. The release script puts the public key into the build from `warren.key.pub`.
+- **Updating waits.** Installing closes Warren, so it is refused while a fetch, pull, push or commit is under way.
+- **Copies from 0.1.0 cannot update themselves.** They have no updater. Their owners install 1.1.0 by hand once.
+- **Notifications on a change only.** A Windows notification is sent when a repo's checks go from something else to failing while Warren runs, never for what was already failing at start. Checks are read every 10 minutes in the background, so a notification can be that late.
+- **Logs.** "Show log" is for GitHub Actions checks. GitHub redirects the log to its storage, and the token is not sent there (a test checks it). Only the end of the stream is kept, and the excerpt is the lines around the last `##[error]`, scrubbed like git's text.
+- **Re-run.** "Re-run failed jobs" calls GitHub's endpoint for the whole workflow run. It is the only thing in the CI section that changes anything on GitHub.
+- **Off switch.** "Show checks and releases" off means no check requests at all, and clears what was learned.
+- **Space.** The release script keeps only the newest installer and runs `cargo clean` afterwards. The next build is slower for it.
+- **Still not done.** Code signing of the installer, clicking a notification to open the repo, logs for checks from other CI services, and a run against real GitHub.

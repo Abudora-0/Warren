@@ -1,6 +1,6 @@
 # Warren 1.1.0
 
-Warren can now talk to GitHub. Everything from 1.0 still works the same, and Warren still sends nothing until you sign in and act.
+Warren can now talk to GitHub. Everything from 0.1.0 still works the same. Apart from looking for a new version at start, Warren sends nothing until you sign in and act.
 
 ## What's new
 
@@ -16,7 +16,13 @@ Warren can now talk to GitHub. Everything from 1.0 still works the same, and War
 
 **Several accounts.** Each repo uses the account that matches its owner, an SSH alias you mapped in Settings (such as `github-work`), or the account you pick. "Git's own" stays an option per repo. When an account is wrong for a repo, the error names it and says what to try.
 
-**Work offline.** One switch turns every network feature off. Fetch, Pull, Push, Fetch all, Publish, sign-in, status checks and the force push are all disabled while it is on.
+**When a check fails.** Warren can send a Windows notification, show the end of the job's log with the error, and run the failed jobs again. Settings has a switch to turn checks off altogether.
+
+**Updates.** Warren looks for a newer version when it starts and asks before installing it. Only releases signed by the project are accepted. You can switch the look off.
+
+**A new installer.** It now carries Warren's own art.
+
+**Work offline.** One switch turns every network feature off. Fetch, Pull, Push, Fetch all, Publish, sign-in, status checks, the update check and the force push are all disabled while it is on.
 
 ## Security
 
@@ -27,15 +33,16 @@ Warren can now talk to GitHub. Everything from 1.0 still works the same, and War
 
 ## Things to know
 
-- **A repo you own now uses its matching account automatically** for fetch, pull and push over https. In 1.0 and the early 1.1 builds, a token was used only where you picked the account. Organisation repos and other people's repos stay with git until you choose. Pick "Git's own" on a repo to turn it off.
+- **A repo you own now uses its matching account automatically** for fetch, pull and push over https. In earlier 1.1 builds, a token was used only where you picked the account. Organisation repos and other people's repos stay with git until you choose. Pick "Git's own" on a repo to turn it off.
 - **SSH remotes use your SSH keys.** Warren does not manage keys. For SSH and alias remotes, the account is used only to read CI status.
 - **Tested against a stand-in GitHub and local remotes.** Please report anything that behaves differently on the real thing.
+- **From 0.1.0, install this one by hand.** Later versions can update themselves.
 - **The installer is not code signed yet.** Windows SmartScreen may warn you. Choose More info, then Run anyway.
 - Git 2.30 or newer must already be installed.
 
 ## Not in this release
 
-Failing check log excerpts, re-running a workflow, notifications when a repo starts failing, SSH key management, and an updater.
+Logs from CI services other than GitHub Actions, opening a repo from its notification, SSH key management, and code signing.
 
 ## Download
 

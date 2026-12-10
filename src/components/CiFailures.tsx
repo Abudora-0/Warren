@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, errorMessage } from "../lib/ipc";
 import type { CiCheck } from "../model";
 import { useSettings } from "../state/settings";
@@ -14,6 +14,12 @@ export function CiFailures({ repoId, checks, onRerun }: { repoId: string; checks
   const offline = useSettings((s) => s.settings.offline);
   const [log, setLog] = useState<Log | null>(null);
   const [rerun, setRerun] = useState<Record<string, string>>({});
+  const box = useRef<HTMLPreElement>(null);
+
+  // What broke is at the end of a log, so it opens there.
+  useEffect(() => {
+    if (box.current) box.current.scrollTop = box.current.scrollHeight;
+  }, [log?.text]);
 
   const toggle = async (job: string) => {
     if (log?.job === job) return setLog(null);
@@ -75,7 +81,7 @@ export function CiFailures({ repoId, checks, onRerun }: { repoId: string; checks
             )}
           </div>
           {job && log?.job === job && (
-            <pre className="ci__log mono selectable" tabIndex={0}>
+            <pre ref={box} className="ci__log mono selectable" tabIndex={0}>
               {log.error ?? log.text ?? "Fetching the log"}
             </pre>
           )}

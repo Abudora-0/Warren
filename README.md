@@ -23,7 +23,7 @@
 
 Warren is a Windows app that finds every git repo on your PC and shows where each one stands. Open a repo to read its history, look at what changed and commit. It can also turn a plain folder into a repo, so none of this needs a terminal.
 
-Everything stays on your machine. There is no telemetry. Warren reaches the network only when you press Fetch, Pull, Push, Fetch all or Publish, sign in to GitHub, or look at a repo that has a signed-in account (to read its CI status). The Work offline switch in Settings stops all of it, and a signed-out Warren sends nothing.
+Everything stays on your machine. There is no telemetry. Warren reaches the network when you press Fetch, Pull, Push, Fetch all or Publish, sign in to GitHub, or have a repo with a signed-in account (to read its CI status). It also looks for a newer version once when it starts, which you can switch off in Settings. The Work offline switch stops all of it.
 
 ## What it does
 
@@ -36,6 +36,8 @@ For a folder that isn't a repo yet, Warren runs `git init`, adds a `.gitignore` 
 It can also reword commit messages, and it spots trailer lines that AI tools add so you can strip them. Every rewrite saves a backup ref first, and you can undo it. If the reworded commit was already pushed, Warren can replace it on the remote with a push that only works if the remote still holds what you last fetched. For repos on GitHub that you chose an account for, Warren shows the latest CI result and release, on the map, in the list and next to commits. Warren can sit in the tray while it watches your folders.
 
 Signing in with GitHub lets Warren fetch, pull and push over https, publish a folder as a new repo, and read CI results. Each repo uses the account that matches its owner, an SSH alias you mapped in Settings, or the account you pick. Git's own sign-in stays an option per repo.
+
+When a check fails, Warren can notify you, show the end of the job's log and run the failed jobs again. When a new version is out, it tells you and installs it if you say so.
 
 It uses the git you already have installed. It does not bundle its own.
 
@@ -91,11 +93,25 @@ pnpm tauri dev
 
 Without an id, Settings says sign-in is not set up in this build. For tests, `WARREN_GITHUB_WEB` and `WARREN_GITHUB_API` point Warren at a stand-in server, and `WARREN_SECRET_SERVICE` gives the stored tokens a name of their own.
 
-Build the installer, which lands in `src-tauri/target/release/bundle/nsis`:
+## Release
+
+Updates are signed, so make a key once, choose a password, and keep both safe. Without the key, installed copies cannot be updated.
 
 ```powershell
-pnpm tauri build
+pnpm tauri signer generate -w "$env:USERPROFILE\.tauri\warren.key"
 ```
+
+Then set the client id and run the release script. It builds the signed installer and `latest.json` into `release`, removes the older installer, deletes the build output and prints the command that publishes the release:
+
+```powershell
+$env:WARREN_GITHUB_CLIENT_ID = "your client id"
+```
+
+```powershell
+.\scripts\release.ps1
+```
+
+`-Unsigned` builds an installer that never looks for updates, and `-KeepBuild` leaves the Rust build in place. The installer's pictures are drawn by `node scripts/installer-art.mjs`.
 
 The Rust build folder grows over time. To empty it:
 
