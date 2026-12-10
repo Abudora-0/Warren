@@ -46,4 +46,4 @@ Logs from CI services other than GitHub Actions, opening a repo from its notific
 
 ## Download
 
-`Warren_1.1.0_x64-setup.exe`, about 4.2 MB, Windows only.
+`Warren_1.1.0_x64-setup.exe`, about 4.7 MB, Windows only.
