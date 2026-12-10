@@ -29,10 +29,18 @@
   "bundle": {
     "active": true,
     "targets": ["nsis"],
+    "publisher": "Abudora",
+    "homepage": "https://warren-psi.vercel.app",
+    "copyright": "Copyright 2026 Abudora",
     "shortDescription": "All your repos, one home.",
+    "longDescription": "Warren finds every git repo on your PC and shows where each one stands.",
     "windows": {
       "nsis": {
-        "installerIcon": "icons/icon.ico"
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
+        "sidebarImage": "installer/sidebar.bmp",
+        "headerImage": "installer/header.bmp",
+        "uninstallerHeaderImage": "installer/header.bmp"
       }
     },
     "icon": [
