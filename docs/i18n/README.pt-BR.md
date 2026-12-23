@@ -40,6 +40,10 @@ Warren encontra cada repositório git do seu PC e mostra a situação de cada um
 
 ## Como funciona
 
+<p align="center">
+  <img src="../../assets/how-it-works.svg" alt="Warren: Como funciona">
+</p>
+
 1. O Warren percorre as pastas que você escolher e usa o git já instalado.
 2. Mudanças feitas em outros programas aparecem em uns dois segundos.
 3. Antes de reescrever uma mensagem de commit ele guarda um backup, então dá para desfazer.

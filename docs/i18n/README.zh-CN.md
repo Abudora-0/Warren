@@ -40,6 +40,10 @@ Warren 会找到电脑上的每个 git 仓库并显示它们的状态，不需�
 
 ## 工作原理
 
+<p align="center">
+  <img src="../../assets/how-it-works.svg" alt="Warren: 工作原理">
+</p>
+
 1. Warren 扫描你选择的文件夹，并使用你已安装的 git。
 2. 其他程序做的更改大约两秒内就会显示。
 3. 改写提交信息前会先保存备份，所以可以撤销。

@@ -40,6 +40,10 @@ Warren trouve chaque dépôt git de votre PC et montre où il en est, sans termi
 
 ## Comment ça marche
 
+<p align="center">
+  <img src="../../assets/how-it-works.svg" alt="Warren: Comment ça marche">
+</p>
+
 1. Warren parcourt les dossiers choisis et utilise le git déjà installé.
 2. Les changements faits ailleurs apparaissent en deux secondes environ.
 3. Avant de réécrire un message de commit, il garde une copie, donc vous pouvez annuler.

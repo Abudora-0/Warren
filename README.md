@@ -55,6 +55,10 @@ It uses the git you already have installed. It does not bundle its own.
 
 ## How it works
 
+<p align="center">
+  <img src="assets/how-it-works.svg" alt="Warren finds git repos in your folders, reads their state with your own git, refreshes when files change, and keeps a backup before rewording a commit.">
+</p>
+
 1. Warren walks the folders you picked and looks for git repos. The results are cached in a SQLite database, which is why the list opens before the scan is done.
 2. Everything it knows about a repo comes from running your own `git`, so what you see matches what the terminal would say.
 3. A file watcher notices changes made in other programs and refreshes the repo.
