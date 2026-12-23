@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Warren docs</title>
+  <meta name="description" content="How to use Warren: finding repos, committing, rewording, publishing to GitHub, checks and shortcuts." />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/poppins-700.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/docs.css" />
+</head>
+<body class="docs-page">
+<header class="bar" id="bar">
+    <div class="wrap top">
+      <a class="brand" href="/" aria-label="Warren, home">
+        <img src="/favicon.svg" alt="" width="34" height="34">
+        Warren
+      </a>
+      <nav class="nav" aria-label="Main">
+        <a href="/#features">Features</a>
+        <a href="/#github">GitHub sync</a>
+        <a href="/#questions">Questions</a>
+        <a class="keep" href="/docs" aria-current="page">Docs</a>
+        <a href="https://github.com/Abudora-0/Warren">Source</a>
+        <a class="btn btn--cta btn--sm" href="/download">Download</a>
+      </nav>
+    </div>
+  </header>
+
+<main class="docs">
+  <nav class="docs-toc" aria-label="On this page">
+    <ul>
+      <li><a href="#install">Install</a></li>
+      <li><a href="#the-burrow-map">The burrow map</a></li>
+      <li><a href="#commit-your-changes">Commit your changes</a></li>
+      <li><a href="#change-a-commit-message">Change a commit message</a></li>
+      <li><a href="#turn-a-folder-into-a-repo">Turn a folder into a repo</a></li>
+      <li><a href="#github">GitHub</a></li>
+      <li><a href="#shortcuts">Shortcuts</a></li>
+      <li><a href="#privacy">Privacy</a></li>
+      <li><a href="#troubleshooting">Troubleshooting</a></li>
+    </ul>
+  </nav>
+  <article class="docs-body">
+    <h1>Warren docs</h1>
+    <div class="docs-lead"><p>Warren finds the git repos on your PC, shows where each one stands, and lets you commit, sync and publish without a terminal. This page covers the first run, everyday work, GitHub, and what to do when something fails.</p>
+</div>
+<section id="install">
+<h2>Install</h2>
+<ol>
+<li>Install <a href="https://git-scm.com/downloads">git</a> 2.30 or newer if you do not have it. Warren uses that copy and does not bring its own.</li>
+<li><a href="/download">Download Warren</a> and run the installer. If SmartScreen appears, choose <strong>More info</strong>, then <strong>Run anyway</strong>. The installer is not code signed yet.</li>
+<li>Choose the folders where you keep your code. Warren looks through them and lists every repo it finds.</li>
+</ol>
+<p>You can add more folders later under <strong>Settings > Watched folders</strong>. Removing a folder there only stops Warren from watching it. Your files are not touched.</p>
+<h3 id="install-updates">Updates</h3>
+<p>Warren looks for a new version when it starts and asks before installing it. You can turn this off with <strong>Check for new versions</strong>.</p>
+</section>
+<section id="the-burrow-map">
+<h2>The burrow map</h2>
+<p>Each circle is a repo, and repos with the same owner are grouped together. Larger circles have changes or recent commits. The colour shows the status:</p>
+<div class="docs-table"><table>
+<thead><tr><th scope="col">Status</th><th scope="col">Meaning</th></tr></thead>
+<tbody>
+<tr><td>In sync</td><td>Nothing to commit, push or pull</td></tr>
+<tr><td>Needs attention</td><td>There are changes, or commits to push or pull</td></tr>
+<tr><td>Local only</td><td>The repo has no remote</td></tr>
+<tr><td>Failed</td><td>A GitHub check failed</td></tr>
+</tbody>
+</table></div>
+<p>Click a circle to open the repo. Press <kbd>Ctrl</kbd> <kbd>F</kbd> to search by name.</p>
+</section>
+<section id="commit-your-changes">
+<h2>Commit your changes</h2>
+<ol>
+<li>Open a repo. Your uncommitted work is at the top of the history.</li>
+<li>Click it to see the files, and a file to see what changed.</li>
+<li>Tick the files you want. If you tick none, everything is included.</li>
+<li>Write a message and commit, or press <kbd>Ctrl</kbd> <kbd>Enter</kbd>.</li>
+</ol>
+<p>Changes you make in another program appear after about two seconds.</p>
+<p>If a file has a merge conflict, fix it in your editor first. Warren does not commit until it is resolved.</p>
+</section>
+<section id="change-a-commit-message">
+<h2>Change a commit message</h2>
+<p>Open the commit and choose <strong>Edit message</strong>. This works for the last commit and for older ones. Warren also marks lines that AI tools add at the end of a message, and can remove them. You can change which lines it looks for in Settings.</p>
+<p>Changing an older message rewrites the commits after it. Warren saves a backup first, so you can undo it.</p>
+<p>If you had already pushed the commit, Warren can replace it on the remote. It refuses if someone else pushed since your last fetch.</p>
+</section>
+<section id="turn-a-folder-into-a-repo">
+<h2>Turn a folder into a repo</h2>
+<ol>
+<li>Press <kbd>Ctrl</kbd> <kbd>N</kbd> and choose a folder, or drop one on the window. Looking at a folder changes nothing in it.</li>
+<li>Choose a <code>.gitignore</code> template, a branch name and the first commit message.</li>
+<li>Check the list of commands and confirm.</li>
+</ol>
+</section>
+<section id="github">
+<h2>GitHub</h2>
+<p>You only need this for syncing over https, publishing and checks. Everything else works without an account.</p>
+<h3 id="github-sign-in">Sign in</h3>
+<p>Add an account under <strong>Settings > GitHub accounts</strong> and enter the code Warren shows you on GitHub. Your token is stored in Windows Credential Manager.</p>
+<p>You can add several accounts. Warren picks the one that matches the owner of the repo, or an SSH alias you mapped. You can also choose one per repo, or keep using git's own sign-in.</p>
+<h3 id="github-fetch-pull-and-push">Fetch, pull and push</h3>
+<p>Each repo has these buttons, and the map has <strong>Fetch all</strong>. Pull works only when your branch can simply move forward. If both sides have new commits, merge them with git first. A normal push never overwrites anything on the remote.</p>
+<h3 id="github-publish-a-repo">Publish a repo</h3>
+<p>For a repo that is only on your PC, choose an owner, a name and who can see it. Warren lists the steps first, and warns you about files over 100 MB and names that look like secrets, such as <code>.env</code>.</p>
+<h3 id="github-checks-and-releases">Checks and releases</h3>
+<p>The map and the history show whether GitHub checks passed. When one fails you can get a notification, read the end of its log and run the failed jobs again.</p>
+</section>
+<section id="shortcuts">
+<h2>Shortcuts</h2>
+<div class="docs-table"><table>
+<thead><tr><th scope="col">Key</th><th scope="col">Does</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl</kbd> <kbd>1</kbd></td><td>Burrow map</td></tr>
+<tr><td><kbd>Ctrl</kbd> <kbd>2</kbd></td><td>The open repo</td></tr>
+<tr><td><kbd>Ctrl</kbd> <kbd>,</kbd></td><td>Settings</td></tr>
+<tr><td><kbd>Ctrl</kbd> <kbd>N</kbd></td><td>New repo from a folder</td></tr>
+<tr><td><kbd>Ctrl</kbd> <kbd>F</kbd></td><td>Search repos</td></tr>
+<tr><td><kbd>F5</kbd></td><td>Look through your folders again</td></tr>
+<tr><td><kbd>Ctrl</kbd> <kbd>Enter</kbd></td><td>Commit, or save a message</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Go back</td></tr>
+</tbody>
+</table></div>
+</section>
+<section id="privacy">
+<h2>Privacy</h2>
+<p>Warren has no telemetry. It goes online to look for updates, to read checks for repos with a signed-in account, and when you press a button such as Fetch or Publish. <strong>Work offline</strong> in Settings stops all of it.</p>
+</section>
+<section id="troubleshooting">
+<h2>Troubleshooting</h2>
+<h3 id="troubleshooting-warren-says-it-needs-git">Warren says it needs git</h3>
+<p>Install git, then start Warren again. If git is somewhere unusual, set the path under <strong>Settings > Git executable</strong>.</p>
+<h3 id="troubleshooting-a-repo-is-missing">A repo is missing</h3>
+<p>Check that its folder is inside a watched folder, then press <kbd>F5</kbd>.</p>
+<h3 id="troubleshooting-pull-or-push-does-not-work">Pull or push does not work</h3>
+<p>Fetch first. If your branch and the remote both have new commits, combine them with git and push again. If it is a sign-in problem, check which account the repo uses.</p>
+<h3 id="troubleshooting-checks-do-not-appear">Checks do not appear</h3>
+<p>You need to be signed in with an account that can see the repo. Also check that <strong>Work offline</strong> is off.</p>
+<h3 id="troubleshooting-something-else">Something else</h3>
+<p><a href="https://github.com/Abudora-0/Warren/issues">Open an issue</a>. GitHub sign-in is the newest part of Warren, so reports about it help most.</p>
+</section>
+  </article>
+</main>
+
+<footer class="foot">
+    <div class="wrap foot__line" aria-hidden="true">
+      <span class="fill--sync"></span>
+      <span class="fill--attention"></span>
+      <span class="fill--failed"></span>
+      <span class="fill--local"></span>
+      <span class="fill--head"></span>
+    </div>
+
+    <div class="wrap foot__grid">
+      <div class="foot__intro">
+        <a class="brand" href="/#top">
+          <img src="/favicon.svg" alt="" width="40" height="40">
+          Warren
+        </a>
+        <p>All your repos, one home.</p>
+        <a class="btn btn--cta" href="/download">Download for Windows</a>
+      </div>
+      <nav aria-labelledby="foot-product">
+        <h2 id="foot-product">Product</h2>
+        <ul>
+          <li><a href="/#features">Features</a></li>
+          <li><a href="/#github">GitHub sync</a></li>
+          <li><a href="/download">Download</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="foot-project">
+        <h2 id="foot-project">Project</h2>
+        <ul>
+          <li><a href="https://github.com/Abudora-0/Warren">Source code</a></li>
+          <li><a href="https://github.com/Abudora-0/Warren/blob/main/LICENSE">MIT license</a></li>
+          <li><a href="https://github.com/Abudora-0/Warren/blob/main/docs/SPEC.md">Spec</a></li>
+          <li><a href="https://github.com/Abudora-0/Warren/blob/main/docs/DECISIONS.md">Design decisions</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="foot-help">
+        <h2 id="foot-help">Help</h2>
+        <ul>
+          <li><a href="/docs" aria-current="page">Docs</a></li>
+          <li><a href="/docs#troubleshooting">Troubleshooting</a></li>
+          <li><a href="/#questions">Common questions</a></li>
+          <li><a href="https://github.com/Abudora-0/Warren/issues">Report a problem</a></li>
+          <li><a href="https://github.com/Abudora-0/Warren#develop">Build from source</a></li>
+        </ul>
+      </nav>
+    </div>
+
+    <div class="wrap foot__base">
+      <p>Warren 1.1.0 for Windows</p>
+      <a href="/#top">Back to top</a>
+    </div>
+
+    <svg class="wrap foot__word" viewBox="0 0 1000 232" aria-hidden="true">
+      <text x="0" y="224" textLength="1000" lengthAdjust="spacingAndGlyphs">Warren</text>
+    </svg>
+  </footer>
+</body>
+</html>

@@ -1455,7 +1455,7 @@ button:disabled {
   .wrap {
     width: min(var(--wrap), 100% - 32px);
   }
-  .nav a:not(.btn) {
+  .nav a:not(.btn, .keep) {
     display: none;
   }
   .ci {

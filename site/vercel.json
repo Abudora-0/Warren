@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/download",
+      "destination": "https://github.com/Abudora-0/Warren/releases/download/v1.1.0/Warren_1.1.0_x64-setup.exe",
+      "permanent": false
+    }
+  ]
+}
