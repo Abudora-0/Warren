@@ -8,8 +8,8 @@
 
 <p align="center">
   <a href="https://warren-psi.vercel.app">Website</a> |
-  <a href="https://github.com/Abudora-0/Warren/releases/latest">Download</a> |
-  <a href="docs/SPEC.md">Spec</a>
+  <a href="https://warren-psi.vercel.app/download">Download for Windows</a> |
+  <a href="https://warren-psi.vercel.app/docs">Docs</a>
 </p>
 
 <p align="center">
@@ -19,6 +19,18 @@
   <img alt="Rust" src="https://img.shields.io/badge/Rust-backend-f2e3a4?labelColor=231a4a&logo=rust&logoColor=white">
   <img alt="React and TypeScript" src="https://img.shields.io/badge/React-TypeScript-a9d86e?labelColor=231a4a&logo=react&logoColor=white">
   <img alt="Local first" src="https://img.shields.io/badge/local-first-d9ceee?labelColor=231a4a">
+  <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-f2e3a4?labelColor=231a4a">
+</p>
+
+<p align="center">
+  <b>English</b> |
+  <a href="docs/i18n/README.ur.md">اردو</a> |
+  <a href="docs/i18n/README.hi.md">हिन्दी</a> |
+  <a href="docs/i18n/README.es.md">Español</a> |
+  <a href="docs/i18n/README.zh-CN.md">简体中文</a> |
+  <a href="docs/i18n/README.ar.md">العربية</a> |
+  <a href="docs/i18n/README.fr.md">Français</a> |
+  <a href="docs/i18n/README.pt-BR.md">Português</a>
 </p>
 
 Warren is a Windows app that finds every git repo on your PC and shows where each one stands. Open a repo to read its history, look at what changed and commit. It can also turn a plain folder into a repo, so none of this needs a terminal.
@@ -41,9 +53,17 @@ When a check fails, Warren can notify you, show the end of the job's log and run
 
 It uses the git you already have installed. It does not bundle its own.
 
+## How it works
+
+1. Warren walks the folders you picked and looks for git repos. The results are cached in a SQLite database, which is why the list opens before the scan is done.
+2. Everything it knows about a repo comes from running your own `git`, so what you see matches what the terminal would say.
+3. A file watcher notices changes made in other programs and refreshes the repo.
+4. Before it rewords a commit, Warren saves the old position as a backup ref under `refs/warren`. Undo goes back to it.
+5. To sign in to GitHub you approve a short code in your browser. The token is stored in Windows Credential Manager and is never put on git's command line.
+
 ## Install
 
-Download the installer from the [latest release](https://github.com/Abudora-0/Warren/releases/latest) and run it. Git has to be installed already.
+[Download the installer](https://warren-psi.vercel.app/download) and run it. Git has to be installed already.
 
 The installer isn't code signed yet, so Windows SmartScreen may warn you. Choose More info, then Run anyway.
 
@@ -126,3 +146,11 @@ The site in [site](site) is plain HTML, CSS and a little JavaScript, with no bui
 ```powershell
 npx serve site
 ```
+
+## Contributing
+
+Bug reports, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to send one, and the [code of conduct](CODE_OF_CONDUCT.md) applies to everyone taking part. Please report security problems the way [SECURITY.md](SECURITY.md) describes.
+
+## License
+
+Warren is released under the [MIT License](LICENSE).
