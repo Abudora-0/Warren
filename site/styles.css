@@ -37,6 +37,7 @@
   --lilac: #e6def5;
   --orchid: #d9ceee;
   --cream: #fbf6ea;
+  --amber: #f2d56b;
   --ink: #231a4a;
   --ink-muted: #4b4175;
   --ink-faint: #7a6fa0;
@@ -327,7 +328,7 @@ button:disabled {
   fill: var(--pistachio);
 }
 .n-attention {
-  fill: var(--cream);
+  fill: var(--amber);
 }
 .n-failed {
   fill: var(--rose);
@@ -503,7 +504,7 @@ button:disabled {
   background: var(--pistachio);
 }
 .fill--attention {
-  background: var(--cream);
+  background: var(--amber);
 }
 .fill--failed {
   background: var(--rose);

@@ -10,7 +10,7 @@
 }
 
 .status-fill--needsAttention {
-  background: var(--cream);
+  background: var(--amber);
 }
 
 .status-fill--failed {

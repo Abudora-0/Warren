@@ -69,6 +69,9 @@
 .tunnel {
   position: relative;
   display: flex;
+  /* The line runs from the first circle to the last, not across the card. */
+  align-self: flex-start;
+  max-width: 100%;
 }
 
 .tunnel::before {
