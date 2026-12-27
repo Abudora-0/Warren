@@ -1,0 +1,33 @@
+.back {
+  display: inline-flex;
+  flex: none;
+  align-self: flex-start;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 5px 14px 5px 10px;
+  border: var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--cream);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.back:hover:not(:disabled) {
+  background: var(--butter);
+}
+
+.back:disabled {
+  opacity: 0.5;
+}
+
+.back svg {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

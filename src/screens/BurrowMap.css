@@ -9,6 +9,7 @@
 
 .burrow__header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
@@ -205,4 +206,15 @@
 .burrow-group__host {
   margin-left: 8px;
   font-weight: 400;
+}
+
+.welcome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.welcome span {
+  flex: 1 1 260px;
 }

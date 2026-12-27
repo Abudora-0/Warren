@@ -1,4 +1,3 @@
-import { DigInButton } from "../app/Sidebar";
 import { shownStatus } from "../lib/ci";
 import { repoNote } from "../lib/format";
 import { moveFocus } from "../lib/keys";
@@ -41,7 +40,6 @@ export function RepoList({ repos, currentId }: { repos: Repo[]; currentId?: stri
           );
         })}
       </ul>
-      <DigInButton />
     </aside>
   );
 }

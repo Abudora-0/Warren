@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode } from "react";
+import { BackButton } from "../../components/BackButton";
 import "./Init.css";
 
 const STEPS = ["Choose folder", "Details", "Dig in"];
@@ -6,6 +7,7 @@ const STEPS = ["Choose folder", "Details", "Dig in"];
 export function InitLayout({ step, children }: { step: 1 | 2 | 3; children: ReactNode }) {
   return (
     <div className="init">
+      <BackButton />
       <ol className="steps" aria-label="Progress">
         {STEPS.map((label, index) => {
           const number = index + 1;

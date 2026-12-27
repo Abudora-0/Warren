@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { BackButton } from "../components/BackButton";
 import { DetailNotices } from "../components/DetailNotices";
 import { DiffPanel } from "../components/DiffPanel";
 import { EditMessage } from "../components/EditMessage";
@@ -11,7 +12,6 @@ import { api, errorMessage } from "../lib/ipc";
 import { moveFocus } from "../lib/keys";
 import type { Commit, CommitDetails, CommitFile, Repo } from "../model";
 import { useRepos } from "../state/repos";
-import { useRouter } from "../state/router";
 import "./Detail.css";
 
 function Header({ commit, onEdit }: { commit: Commit; onEdit?: () => void }) {
@@ -84,7 +84,6 @@ function Files({ repoId, sha, files }: { repoId: string; sha: string; files: Com
 
 /** The right hand side, started afresh for every commit. */
 function CommitPane({ repo, sha }: { repo: Repo; sha: string }) {
-  const go = useRouter((s) => s.go);
   const [details, setDetails] = useState<CommitDetails | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -108,6 +107,7 @@ function CommitPane({ repo, sha }: { repo: Repo; sha: string }) {
 
   return (
     <div className="detail">
+      <BackButton />
       <DetailNotices />
       {error ? (
         <div className="card empty-state" role="alert">
@@ -116,9 +116,6 @@ function CommitPane({ repo, sha }: { repo: Repo; sha: string }) {
           <div className="empty-state__actions">
             <button className="btn btn--primary" onClick={() => setAttempt(attempt + 1)}>
               Try again
-            </button>
-            <button className="btn" onClick={() => go({ screen: "repo", repoId: repo.id })}>
-              Back to the repo
             </button>
           </div>
         </div>

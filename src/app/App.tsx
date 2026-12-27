@@ -5,6 +5,7 @@ import { BurrowMap } from "../screens/BurrowMap";
 import { ChangesDetail } from "../screens/ChangesDetail";
 import { CommitDetail } from "../screens/CommitDetail";
 import { FirstRun } from "../screens/FirstRun";
+import { Guide } from "../screens/Guide";
 import { InitChoose } from "../screens/init/InitChoose";
 import { InitDetails } from "../screens/init/InitDetails";
 import { InitDone } from "../screens/init/InitDone";
@@ -18,6 +19,7 @@ import { useUpdates } from "../state/updates";
 import { useDetail } from "../state/detail";
 import { useRepos } from "../state/repos";
 import { useRouter, type Route } from "../state/router";
+import { NavRail } from "./NavRail";
 import { useShortcuts } from "./shortcuts";
 import { TitleBar } from "./TitleBar";
 import "./App.css";
@@ -48,6 +50,8 @@ function Screen({ route }: { route: Route }) {
       return <InitDone />;
     case "publish":
       return <Publish key={route.repoId} repoId={route.repoId} />;
+    case "guide":
+      return <Guide />;
     case "settings":
       return <Settings />;
   }
@@ -93,11 +97,14 @@ export function App() {
     <div className="app">
       <TitleBar />
       <UpdateBanner />
-      <main className="app__screen">
-        <ErrorBoundary key={route.screen}>
-          <Screen route={route} />
-        </ErrorBoundary>
-      </main>
+      <div className="app__body">
+        {route.screen !== "loading" && route.screen !== "firstRun" && <NavRail />}
+        <main className="app__screen">
+          <ErrorBoundary key={route.screen}>
+            <Screen route={route} />
+          </ErrorBoundary>
+        </main>
+      </div>
     </div>
   );
 }

@@ -3,8 +3,8 @@
   flex: none;
   flex-direction: column;
   gap: 12px;
-  width: 296px;
-  padding: 20px;
+  width: 264px;
+  padding: 20px 14px;
   border-right: var(--border);
   background: var(--orchid);
 }

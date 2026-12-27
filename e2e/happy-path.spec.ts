@@ -19,9 +19,9 @@ test("first run, scan, open a repo and commit", async ({ warren }) => {
   await expect(page.getByRole("checkbox", { name: projects })).toBeChecked();
   await page.getByRole("button", { name: "Scan 1 folder" }).click();
 
-  const chamber = page.getByRole("button", { name: /^garden/ });
-  await expect(chamber).toContainText("1 uncommitted");
-  await chamber.click();
+  const card = page.getByRole("button", { name: /^garden/ });
+  await expect(card).toContainText("1 file not committed yet");
+  await card.click();
 
   await expect(page.getByRole("button", { name: /^Start garden/ })).toContainText("HEAD");
   await page.getByRole("textbox", { name: "Commit message" }).fill("Plant seeds");
@@ -31,4 +31,10 @@ test("first run, scan, open a repo and commit", async ({ warren }) => {
   await expect(page.getByText("Everything is saved in git.")).toBeVisible();
   expect(git(repo, "log", "-1", "--format=%s")).toBe("Plant seeds");
   expect(git(repo, "status", "--porcelain")).toBe("");
+
+  // Back sits on the screen itself, and leads where the person came from.
+  await page.getByRole("button", { name: "All repos" }).click();
+  await expect(page.getByRole("heading", { name: "Your repos" })).toBeVisible();
+  await page.getByRole("button", { name: "Guide", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Getting started" })).toBeVisible();
 });

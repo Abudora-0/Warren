@@ -1,5 +1,5 @@
 import { SHORTCUTS } from "../app/shortcuts";
-import { Sidebar } from "../app/Sidebar";
+import { BackButton } from "../components/BackButton";
 import { ChecksCard, UpdatesCard } from "../components/CheckCards";
 import { GitHubCard } from "../components/GitHubCard";
 import { Notices } from "../components/Notices";
@@ -137,65 +137,63 @@ export function Settings() {
   const { settings, error, update } = useSettings();
 
   return (
-    <>
-      <Sidebar />
-      <div className="settings">
-        <h1 className="page-title">Settings</h1>
-        <Notices />
-        {error && (
-          <div className="notice notice--error" role="alert">
-            <span className="selectable">{error}</span>
-          </div>
-        )}
-        <WatchedFolders />
-
-        <div className="settings__columns">
-          <section className="card settings__card">
-            <h2 className="card__title">Live updates</h2>
-            <SwitchRow
-              title="Watch files in real time"
-              note="Changes made anywhere show up within seconds."
-              checked={settings.liveWatch}
-              onChange={(liveWatch) => void update({ liveWatch })}
-            />
-            <SwitchRow
-              title="Start with Windows"
-              note="Opens quietly in the tray. Closing the window keeps it there."
-              checked={settings.startWithWindows}
-              onChange={(startWithWindows) => void update({ startWithWindows })}
-            />
-            <SwitchRow
-              title="Warn before rewriting history"
-              note="Always on for pushed commits."
-              checked={settings.warnBeforeRewrite}
-              onChange={(warnBeforeRewrite) => void update({ warnBeforeRewrite })}
-            />
-            <SwitchRow
-              title="Work offline"
-              note="Stops every request to GitHub, and every fetch, pull and push."
-              checked={settings.offline}
-              onChange={(offline) => void update({ offline })}
-            />
-          </section>
-          <GitCard />
+    <div className="settings">
+      <BackButton />
+      <h1 className="page-title">Settings</h1>
+      <Notices />
+      {error && (
+        <div className="notice notice--error" role="alert">
+          <span className="selectable">{error}</span>
         </div>
+      )}
+      <WatchedFolders />
 
-        <GitHubCard />
-
-        <div className="settings__columns">
-          <ChecksCard />
-          <UpdatesCard />
-        </div>
-
-        <ShortcutsCard />
-
-        <footer className="settings__footer muted">
-          <span>
-            Warren is local-first. It reaches the network only to look for a new version at start, and
-            when you sign in, sync, publish or open a repo with an account. Work offline stops all of it.
-          </span>
-        </footer>
+      <div className="settings__columns">
+        <section className="card settings__card">
+          <h2 className="card__title">Live updates</h2>
+          <SwitchRow
+            title="Watch files in real time"
+            note="Changes made anywhere show up within seconds."
+            checked={settings.liveWatch}
+            onChange={(liveWatch) => void update({ liveWatch })}
+          />
+          <SwitchRow
+            title="Start with Windows"
+            note="Opens quietly in the tray. Closing the window keeps it there."
+            checked={settings.startWithWindows}
+            onChange={(startWithWindows) => void update({ startWithWindows })}
+          />
+          <SwitchRow
+            title="Warn before rewriting history"
+            note="Always on for pushed commits."
+            checked={settings.warnBeforeRewrite}
+            onChange={(warnBeforeRewrite) => void update({ warnBeforeRewrite })}
+          />
+          <SwitchRow
+            title="Work offline"
+            note="Stops every request to GitHub, and every fetch, pull and push."
+            checked={settings.offline}
+            onChange={(offline) => void update({ offline })}
+          />
+        </section>
+        <GitCard />
       </div>
-    </>
+
+      <GitHubCard />
+
+      <div className="settings__columns">
+        <ChecksCard />
+        <UpdatesCard />
+      </div>
+
+      <ShortcutsCard />
+
+      <footer className="settings__footer muted">
+        <span>
+          Warren is local-first. It reaches the network only to look for a new version at start, and
+          when you sign in, sync, publish or open a repo with an account. Work offline stops all of it.
+        </span>
+      </footer>
+    </div>
   );
 }

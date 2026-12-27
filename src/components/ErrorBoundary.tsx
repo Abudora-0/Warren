@@ -28,7 +28,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
           <p className="muted">Warren could not draw this screen. Your repos are not affected.</p>
           <p className="mono selectable">{error.message}</p>
           <button className="btn btn--primary" onClick={this.leave}>
-            Back to burrow map
+            Show all repos
           </button>
         </div>
       </div>

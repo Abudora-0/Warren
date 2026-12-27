@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { BackButton } from "../components/BackButton";
 import { ChangedFiles } from "../components/ChangedFiles";
 import { DetailNotices } from "../components/DetailNotices";
 import { DiffPanel } from "../components/DiffPanel";
@@ -67,6 +68,7 @@ export function ChangesDetail({ repoId, path }: { repoId: string; path?: string 
     <>
       <HistoryAside repo={repo} selectedId={UNCOMMITTED} />
       <div className="detail">
+        <BackButton />
         <header className="detail__header">
           <div>
             <h1 className="detail__title">Uncommitted changes</h1>

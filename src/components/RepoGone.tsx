@@ -9,7 +9,7 @@ export function RepoGone() {
         <h2 className="card__title">This repo is gone</h2>
         <p className="muted">Its folder was moved or deleted.</p>
         <button className="btn" onClick={() => go({ screen: "map" })}>
-          Back to burrow map
+          Show all repos
         </button>
       </div>
     </div>

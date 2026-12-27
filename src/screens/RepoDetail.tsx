@@ -1,3 +1,4 @@
+import { BackButton } from "../components/BackButton";
 import { ChangedFiles } from "../components/ChangedFiles";
 import { CommitBox } from "../components/CommitBox";
 import { DetailNotices } from "../components/DetailNotices";
@@ -36,10 +37,13 @@ function Header({ repo }: { repo: Repo }) {
   const report = useCi((s) => s.reports[repo.id]);
   return (
     <header className="repo__header">
-      <div className="repo__heading selectable">
-        <h1 className="page-title">{repo.name}</h1>
-        <p className="mono muted">{repo.path}</p>
-        <p className="mono muted">{tracking(repo)}</p>
+      <div className="repo__heading">
+        <BackButton />
+        <div className="selectable">
+          <h1 className="page-title">{repo.name}</h1>
+          <p className="mono muted">{repo.path}</p>
+          <p className="mono muted">{tracking(repo)}</p>
+        </div>
       </div>
       <div className="repo__chips">
         <span className="pill mono">{repo.branch ?? (repo.detached ? "detached" : "unknown")}</span>
@@ -133,10 +137,10 @@ export function RepoDetail({ repoId }: { repoId: string }) {
               <p className="muted">
                 {repos.length
                   ? "Choose one from the list to see how it is doing."
-                  : "Add a folder from the burrow map and Warren will find them."}
+                  : "Add a folder under Repos and Warren will find them."}
               </p>
               <button className="btn" onClick={() => go({ screen: "map" })}>
-                Back to burrow map
+                Show all repos
               </button>
             </div>
           </div>

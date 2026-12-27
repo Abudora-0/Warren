@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { BackButton } from "../components/BackButton";
 import { Segmented } from "../components/Segmented";
 import { fileSize, plural } from "../lib/format";
 import { useAccounts } from "../state/accounts";
@@ -111,7 +112,7 @@ export function Publish({ repoId }: { repoId: string }) {
         <div className="card empty-state">
           <h2 className="card__title">That repo is gone</h2>
           <button className="btn" onClick={() => go({ screen: "map" })}>
-            Back to burrow map
+            Show all repos
           </button>
         </div>
       </div>
@@ -135,6 +136,7 @@ export function Publish({ repoId }: { repoId: string }) {
 
   return (
     <div className="init">
+      <BackButton />
       <header className="init__intro">
         <h1>Publish {repo.name} to GitHub</h1>
         <p className="muted">Creates a repo on GitHub, adds it as origin and sends your commits.</p>

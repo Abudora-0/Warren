@@ -1,5 +1,4 @@
 import { useState, type KeyboardEvent } from "react";
-import { Sidebar } from "../app/Sidebar";
 import { Notices } from "../components/Notices";
 import { Segmented } from "../components/Segmented";
 import { StatusDot } from "../components/StatusDot";
@@ -14,12 +13,15 @@ import { useRepos } from "../state/repos";
 import { useRouter } from "../state/router";
 import { useSettings } from "../state/settings";
 import { useSync } from "../state/sync";
+import { Overview } from "./Overview";
+import { Welcome } from "./Welcome";
 import "./BurrowMap.css";
 
-type View = "map" | "list";
+type View = "overview" | "map" | "list";
 type Filter = "all" | "needsAttention" | "failed";
 
 const VIEWS = [
+  { value: "overview", label: "Overview" },
   { value: "map", label: "Map" },
   { value: "list", label: "List" },
 ] as const;
@@ -38,6 +40,11 @@ const LEGEND: { status: RepoStatus; label: string }[] = [
 ];
 
 const ROW_SIZE = 4;
+
+const VIEW_KEY = "warren.view";
+
+const savedView = (): View =>
+  VIEWS.find((view) => view.value === localStorage.getItem(VIEW_KEY))?.value ?? "overview";
 
 /** What an empty filter means, when no search narrows it further. */
 const EMPTY_FILTER = {
@@ -206,13 +213,13 @@ function EmptyMap({ filtered, filter, query, onReset }: EmptyProps) {
 
 export function BurrowMap() {
   const go = useRouter((s) => s.go);
-  const { repos, roots, scans, progress, scan } = useRepos();
+  const { repos, roots, scans, progress, scan, pickAndWatch } = useRepos();
   const fetching = useSync((s) => s.fetchingAll);
   const { fetchAll, cancelAll } = useSync.getState();
   const offline = useSettings((s) => s.settings.offline);
   const reports = useCi((s) => s.reports);
   const limitedUntil = useCi((s) => s.limitedUntil);
-  const [view, setView] = useState<View>("map");
+  const [view, setView] = useState<View>(savedView);
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
 
@@ -225,110 +232,125 @@ export function BurrowMap() {
     setQuery("");
     setFilter("all");
   };
+  const show = (next: View) => {
+    localStorage.setItem(VIEW_KEY, next);
+    setView(next);
+  };
   const searchKeys = (event: KeyboardEvent) => {
     if (event.key === "Enter" && visible[0]) open(visible[0]);
     if (event.key === "ArrowDown") {
       event.preventDefault();
-      document.querySelector<HTMLElement>(".chamber, .repo-table__name")?.focus();
+      document.querySelector<HTMLElement>(".repo-card, .chamber, .repo-table__name")?.focus();
     }
   };
 
   return (
-    <>
-      <Sidebar showFolders />
-      <div className="burrow">
-        <header className="burrow__header">
-          <div>
-            <h1 className="page-title">Burrow map</h1>
-            <p className="muted burrow__count">
-              {plural(repos.length, "repo")} in {plural(groupByOwner(repos).length, "place")}
-              {scans > 0 ? (
-                <span role="status">
-                  {" · Digging"}
-                  {progress && ` ${progress.done} of ${progress.found}`}
-                </span>
-              ) : (
-                roots.length > 0 && (
-                  <>
-                    {" · "}
-                    <button className="link-btn" onClick={() => void scan()}>
-                      Rescan
-                    </button>
-                  </>
-                )
-              )}
-            </p>
-          </div>
-          <div className="burrow__tools">
-            <input
-              id="repo-search"
-              type="search"
-              className="input burrow__search"
-              aria-label="Search repos"
-              placeholder="Search repos"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={searchKeys}
-            />
-            <Segmented label="View" options={VIEWS} value={view} onChange={setView} />
-            {fetching ? (
-              <button className="btn" onClick={() => void cancelAll()}>
-                Stop fetching
-              </button>
+    <div className="burrow">
+      <header className="burrow__header">
+        <div>
+          <h1 className="page-title">Your repos</h1>
+          <p className="muted burrow__count">
+            {plural(repos.length, "repo")} in {plural(groupByOwner(repos).length, "place")}
+            {scans > 0 ? (
+              <span role="status">
+                {" · Digging"}
+                {progress && ` ${progress.done} of ${progress.found}`}
+              </span>
             ) : (
-              <button
-                className="btn"
-                disabled={offline}
-                title={offline ? "Working offline." : "Fetch every repo that has a remote"}
-                onClick={() => void fetchAll()}
-              >
-                Fetch all
-              </button>
+              roots.length > 0 && (
+                <>
+                  {" · "}
+                  <button className="link-btn" onClick={() => void scan()}>
+                    Rescan
+                  </button>
+                </>
+              )
             )}
-          </div>
-        </header>
-
-        <div className="burrow__filters" role="group" aria-label="Filter">
-          {FILTERS.map(({ value, label }) => (
-            <button
-              key={value}
-              className="pill"
-              aria-pressed={filter === value}
-              onClick={() => setFilter(value)}
-            >
-              {label} {repos.filter((repo) => matches(repo, value, reports)).length}
-            </button>
-          ))}
-        </div>
-
-        <Notices />
-        <FetchAllNotice />
-        {limitedUntil !== null && limitedUntil * 1000 > Date.now() && (
-          <p className="muted" role="status">
-            GitHub is limiting requests, so check results are paused until {clock(limitedUntil)}.
           </p>
-        )}
-
-        <div className="burrow__content">
-          {visible.length === 0 ? (
-            <EmptyMap filtered={repos.length > 0} filter={filter} query={needle} onReset={reset} />
-          ) : view === "map" ? (
-            <MapView list={visible} reports={reports} onOpen={open} />
-          ) : (
-            <ListView list={visible} reports={reports} onOpen={open} />
-          )}
         </div>
+        <div className="burrow__tools">
+          <input
+            id="repo-search"
+            type="search"
+            className="input burrow__search"
+            aria-label="Search repos"
+            placeholder="Search repos"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={searchKeys}
+          />
+          <Segmented label="View" options={VIEWS} value={view} onChange={show} />
+          {fetching ? (
+            <button className="btn" onClick={() => void cancelAll()}>
+              Stop fetching
+            </button>
+          ) : (
+            <button
+              className="btn"
+              disabled={offline}
+              title={offline ? "Working offline." : "Fetch every repo that has a remote"}
+              onClick={() => void fetchAll()}
+            >
+              Fetch all
+            </button>
+          )}
+          <button
+            className="btn btn--cta"
+            title="Watch another folder of projects"
+            onClick={() => void pickAndWatch()}
+          >
+            Add folder
+          </button>
+        </div>
+      </header>
 
-        <footer className="legend muted">
-          {LEGEND.map(({ status, label }) => (
-            <span key={status} className="legend__item">
-              <StatusDot status={status} size={12} />
-              {label}
-            </span>
-          ))}
-          <span className="legend__hint">Tunnels connect repos that live in the same place.</span>
-        </footer>
+      <div className="burrow__filters" role="group" aria-label="Filter">
+        {FILTERS.map(({ value, label }) => (
+          <button
+            key={value}
+            className="pill"
+            aria-pressed={filter === value}
+            onClick={() => setFilter(value)}
+          >
+            {label} {repos.filter((repo) => matches(repo, value, reports)).length}
+          </button>
+        ))}
       </div>
-    </>
+
+      <Welcome />
+      <Notices />
+      <FetchAllNotice />
+      {limitedUntil !== null && limitedUntil * 1000 > Date.now() && (
+        <p className="muted" role="status">
+          GitHub is limiting requests, so check results are paused until {clock(limitedUntil)}.
+        </p>
+      )}
+
+      <div className="burrow__content">
+        {visible.length === 0 ? (
+          <EmptyMap filtered={repos.length > 0} filter={filter} query={needle} onReset={reset} />
+        ) : view === "overview" ? (
+          <Overview list={visible} reports={reports} onOpen={open} />
+        ) : view === "map" ? (
+          <MapView list={visible} reports={reports} onOpen={open} />
+        ) : (
+          <ListView list={visible} reports={reports} onOpen={open} />
+        )}
+      </div>
+
+      <footer className="legend muted">
+        {LEGEND.map(({ status, label }) => (
+          <span key={status} className="legend__item">
+            <StatusDot status={status} size={12} />
+            {label}
+          </span>
+        ))}
+        {view === "map" && (
+          <span className="legend__hint">
+            A circle is a repo, bigger if you worked on it lately. Tunnels join repos with one owner.
+          </span>
+        )}
+      </footer>
+    </div>
   );
 }

@@ -164,9 +164,6 @@ export function InitDetails() {
               </p>
             ))}
           <div className="init__actions">
-            <button type="button" className="btn btn--lg" onClick={() => go({ screen: "initChoose" })}>
-              Back
-            </button>
             <button
               className="btn btn--cta btn--lg"
               disabled={busy || !message.trim() || !plan || plan.files === 0}

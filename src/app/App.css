@@ -4,9 +4,16 @@
   height: 100%;
 }
 
+.app__body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
 .app__screen {
   display: flex;
   flex: 1;
+  min-width: 0;
   min-height: 0;
 }
 

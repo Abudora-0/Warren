@@ -24,25 +24,6 @@
   letter-spacing: -0.04em;
 }
 
-.titlebar__crumbs {
-  display: flex;
-  gap: 8px;
-  padding-right: 16px;
-  color: var(--ink-muted);
-}
-
-.titlebar__crumbs button {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  text-decoration: underline;
-}
-
-.titlebar__current {
-  color: var(--ink);
-}
-
 .window-controls {
   display: flex;
   align-self: stretch;

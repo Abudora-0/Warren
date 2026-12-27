@@ -1,8 +1,7 @@
 import { useState } from "react";
-import { DigInButton } from "../../app/Sidebar";
 import { IdentityForm } from "../../components/IdentityForm";
 import type { InitReport } from "../../model";
-import { useInit } from "../../state/init";
+import { digIn, useInit } from "../../state/init";
 import { useRouter } from "../../state/router";
 import { InitLayout } from "./InitLayout";
 
@@ -58,7 +57,9 @@ export function InitDone() {
   if (!check || !report) {
     return (
       <InitLayout step={1}>
-        <DigInButton label="Choose a folder" className="btn--lg" />
+        <button className="btn btn--cta btn--lg" onClick={digIn}>
+          Choose a folder
+        </button>
       </InitLayout>
     );
   }
@@ -71,7 +72,7 @@ export function InitDone() {
         <h1>{commit ? `${check.name} is now a repo.` : "Warren stopped partway."}</h1>
         <p className="muted">
           {commit
-            ? `Initialised on ${options.branch} with one commit.${repoId ? " It is in your burrow map." : ""}`
+            ? `Initialised on ${options.branch} with one commit.${repoId ? " It is in your list of repos." : ""}`
             : "The steps already done are still in place. Nothing was undone."}
         </p>
       </header>
@@ -118,9 +119,11 @@ export function InitDone() {
               </button>
             )}
             <button className="btn btn--lg" onClick={() => go({ screen: "map" })}>
-              Back to burrow map
+              Show all repos
             </button>
-            <DigInButton label="Init another folder" className="btn--lg" />
+            <button className="btn btn--cta btn--lg" onClick={digIn}>
+              Init another folder
+            </button>
           </>
         ) : (
           <>
@@ -133,7 +136,7 @@ export function InitDone() {
               </button>
             )}
             <button className="btn btn--lg" onClick={() => go({ screen: "map" })}>
-              Back to burrow map
+              Show all repos
             </button>
           </>
         )}

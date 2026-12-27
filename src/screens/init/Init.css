@@ -12,6 +12,11 @@
   flex: none;
 }
 
+/* Above the centred column, not in it. */
+.init > .back {
+  margin-bottom: -12px;
+}
+
 .steps {
   display: flex;
   align-items: center;

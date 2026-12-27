@@ -1,0 +1,93 @@
+.guide {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding: 20px 32px;
+  overflow: auto;
+}
+
+.guide > * {
+  flex: none;
+  width: 100%;
+  max-width: 760px;
+}
+
+.guide > .back {
+  width: auto;
+}
+
+.guide__steps {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.guide__step {
+  display: flex;
+  gap: 14px;
+}
+
+.guide__step > div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.guide__number {
+  display: grid;
+  flex: none;
+  place-content: center;
+  width: 30px;
+  height: 30px;
+  border: var(--border);
+  border-radius: 50%;
+  background: var(--white);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.guide__step[data-done="true"] .guide__number {
+  background: var(--pistachio);
+}
+
+.guide__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.guide__list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+}
+
+.guide__list div {
+  display: flex;
+  gap: 12px;
+}
+
+.guide__list dt {
+  flex: 0 0 130px;
+  font-weight: 600;
+}
+
+.guide__list dd {
+  margin: 0;
+}
+
+.guide__words {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.guide__tip {
+  font-size: 12px;
+}
