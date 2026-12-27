@@ -275,6 +275,20 @@ mod tests {
         (outcome, vault, store, pauses.into_inner(), sandbox)
     }
 
+    // `cargo test real_github -- --ignored` with the client id set. It only asks for a code,
+    // which runs out by itself when nobody approves it.
+    #[test]
+    #[ignore = "reaches the real GitHub"]
+    fn real_github_hands_out_a_sign_in_code() {
+        let client_id = client_id().expect("set WARREN_GITHUB_CLIENT_ID");
+        let urls = Urls {
+            web: "https://github.com".into(),
+            api: "https://api.github.com".into(),
+        };
+        let code = request_code(&Http::new(), &urls, &client_id).expect("no code from GitHub");
+        assert!(!code.user_code.is_empty());
+    }
+
     #[test]
     fn printing_a_grant_or_a_code_hides_the_secret() {
         let granted = Granted {
