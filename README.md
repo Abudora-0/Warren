@@ -39,7 +39,7 @@ Everything stays on your machine. There is no telemetry. Warren reaches the netw
 
 ## What it does
 
-Warren scans the folders you pick and lists each repo with its branch, whether it has uncommitted changes, how far it is ahead of or behind its upstream, and who owns the remote. Repos are drawn on a map, one circle each, grouped by owner. The list loads from a cache and refreshes behind it, so it opens fast.
+Warren scans the folders you pick and lists each repo with its branch, whether it has uncommitted changes, how far it is ahead of or behind its upstream, and who owns the remote. An overview sorts them by what needs doing, and you can switch to a list or to a map with one circle per repo, grouped by owner. The list loads from a cache and refreshes behind it, so it opens fast.
 
 Inside a repo you can read the commit history, see the files in each commit and view diffs. You can tick files, write a message and commit. If you change a file in a terminal or another editor, Warren notices within about two seconds.
 
@@ -70,6 +70,15 @@ It uses the git you already have installed. It does not bundle its own.
 [Download the installer](https://warren-psi.vercel.app/download) and run it. Git has to be installed already.
 
 The installer isn't code signed yet, so Windows SmartScreen may warn you. Choose More info, then Run anyway.
+
+## Getting started
+
+The same steps are in the app under Guide (press F1).
+
+1. Start Warren and pick the folder that holds your projects.
+2. Open Settings and choose Sign in with GitHub. Your browser opens: type the code Warren shows and approve it.
+3. Open a repo that is only on your PC and choose Publish to GitHub. For a plain folder, choose New repo first.
+4. From then on, commit your work and press Push. Press Pull first when you move to another PC.
 
 ## Status
 

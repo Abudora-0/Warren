@@ -32,7 +32,8 @@
   <nav class="docs-toc" aria-label="On this page">
     <ul>
       <li><a href="#install">Install</a></li>
-      <li><a href="#the-burrow-map">The burrow map</a></li>
+      <li><a href="#getting-started">Getting started</a></li>
+      <li><a href="#your-repos">Your repos</a></li>
       <li><a href="#commit-your-changes">Commit your changes</a></li>
       <li><a href="#change-a-commit-message">Change a commit message</a></li>
       <li><a href="#turn-a-folder-into-a-repo">Turn a folder into a repo</a></li>
@@ -57,9 +58,21 @@
 <h3 id="install-updates">Updates</h3>
 <p>Warren looks for a new version when it starts and asks before installing it. You can turn this off with <strong>Check for new versions</strong>.</p>
 </section>
-<section id="the-burrow-map">
-<h2>The burrow map</h2>
-<p>Each circle is a repo, and repos with the same owner are grouped together. Larger circles have changes or recent commits. The colour shows the status:</p>
+<section id="getting-started">
+<h2>Getting started</h2>
+<p>New here? These steps take you from a folder on your PC to a project on GitHub. The app has the same list under <strong>Guide</strong>, and ticks off each step as you do it.</p>
+<ol>
+<li><strong>Have git installed.</strong> Warren says so on the first screen if it cannot find it.</li>
+<li><strong>Add your projects folder.</strong> Every repo inside it appears under <strong>Repos</strong>.</li>
+<li><strong>Sign in to GitHub.</strong> Open <strong>Settings</strong> and choose <strong>Sign in with GitHub</strong>. Your browser opens. Type the code Warren shows, approve it, and come back. Your password is never typed into Warren.</li>
+<li><strong>Publish a project.</strong> Open a repo that is only on your PC and choose <strong>Publish to GitHub</strong>. For a plain folder, choose <strong>New repo</strong> first.</li>
+<li><strong>Keep it up to date.</strong> Commit your work, then push. Pull first when you move to another PC.</li>
+</ol>
+</section>
+<section id="your-repos">
+<h2>Your repos</h2>
+<p><strong>Overview</strong> sorts your repos into those waiting for you, those up to date and those only on this PC, and each card says what to do next. <strong>List</strong> puts them in a table. <strong>Map</strong> draws each repo as a circle, grouped by owner, with a larger circle for changes or recent commits.</p>
+<p>The buttons on the left move between screens. Every screen inside a repo has a <strong>Back</strong> button above its title. The colour shows the status:</p>
 <div class="docs-table"><table>
 <thead><tr><th scope="col">Status</th><th scope="col">Meaning</th></tr></thead>
 <tbody>
@@ -69,7 +82,7 @@
 <tr><td>Failed</td><td>A GitHub check failed</td></tr>
 </tbody>
 </table></div>
-<p>Click a circle to open the repo. Press <kbd>Ctrl</kbd> <kbd>F</kbd> to search by name.</p>
+<p>Click a repo to open it. Press <kbd>Ctrl</kbd> <kbd>F</kbd> to search by name.</p>
 </section>
 <section id="commit-your-changes">
 <h2>Commit your changes</h2>
@@ -103,25 +116,26 @@
 <p>Add an account under <strong>Settings > GitHub accounts</strong> and enter the code Warren shows you on GitHub. Your token is stored in Windows Credential Manager.</p>
 <p>You can add several accounts. Warren picks the one that matches the owner of the repo, or an SSH alias you mapped. You can also choose one per repo, or keep using git's own sign-in.</p>
 <h3 id="github-fetch-pull-and-push">Fetch, pull and push</h3>
-<p>Each repo has these buttons, and the map has <strong>Fetch all</strong>. Pull works only when your branch can simply move forward. If both sides have new commits, merge them with git first. A normal push never overwrites anything on the remote.</p>
+<p>Each repo has these buttons, and <strong>Repos</strong> has <strong>Fetch all</strong>. Pull works only when your branch can simply move forward. If both sides have new commits, merge them with git first. A normal push never overwrites anything on the remote.</p>
 <h3 id="github-publish-a-repo">Publish a repo</h3>
 <p>For a repo that is only on your PC, choose an owner, a name and who can see it. Warren lists the steps first, and warns you about files over 100 MB and names that look like secrets, such as <code>.env</code>.</p>
 <h3 id="github-checks-and-releases">Checks and releases</h3>
-<p>The map and the history show whether GitHub checks passed. When one fails you can get a notification, read the end of its log and run the failed jobs again.</p>
+<p>Your list of repos and the history show whether GitHub checks passed. When one fails you can get a notification, read the end of its log and run the failed jobs again.</p>
 </section>
 <section id="shortcuts">
 <h2>Shortcuts</h2>
 <div class="docs-table"><table>
 <thead><tr><th scope="col">Key</th><th scope="col">Does</th></tr></thead>
 <tbody>
-<tr><td><kbd>Ctrl</kbd> <kbd>1</kbd></td><td>Burrow map</td></tr>
+<tr><td><kbd>Ctrl</kbd> <kbd>1</kbd></td><td>All repos</td></tr>
 <tr><td><kbd>Ctrl</kbd> <kbd>2</kbd></td><td>The open repo</td></tr>
 <tr><td><kbd>Ctrl</kbd> <kbd>,</kbd></td><td>Settings</td></tr>
 <tr><td><kbd>Ctrl</kbd> <kbd>N</kbd></td><td>New repo from a folder</td></tr>
 <tr><td><kbd>Ctrl</kbd> <kbd>F</kbd></td><td>Search repos</td></tr>
 <tr><td><kbd>F5</kbd></td><td>Look through your folders again</td></tr>
 <tr><td><kbd>Ctrl</kbd> <kbd>Enter</kbd></td><td>Commit, or save a message</td></tr>
-<tr><td><kbd>Esc</kbd></td><td>Go back</td></tr>
+<tr><td><kbd>F1</kbd></td><td>Guide</td></tr>
+<tr><td><kbd>Esc</kbd> or <kbd>Alt</kbd> <kbd>Left</kbd></td><td>Go back</td></tr>
 </tbody>
 </table></div>
 </section>
