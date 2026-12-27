@@ -82,7 +82,7 @@ The same steps are in the app under Guide (press F1).
 
 ## Status
 
-Version 1.1.0 is built. It adds GitHub sign-in, fetch, pull and push, publishing a folder to GitHub, pushing a reworded commit with force-with-lease, CI and release status, and several GitHub accounts, each picked per repo from its owner, an SSH alias or your choice. Tokens live in Windows Credential Manager only and are scrubbed from every error. Real GitHub has been exercised only through a stand-in server and local remotes so far, so expect rough edges and please report them.
+Version 1.2.0 is the current one. It has GitHub sign-in, fetch, pull and push, publishing a folder to GitHub, pushing a reworded commit with force-with-lease, CI and release status, and several GitHub accounts, each picked per repo from its owner, an SSH alias or your choice. Tokens live in Windows Credential Manager only and are scrubbed from every error. Syncing and publishing have been tested against a stand-in GitHub and local remotes, so please report anything that behaves differently on the real one.
 
 - Spec and build order: [docs/SPEC.md](docs/SPEC.md)
 - Choices made along the way: [docs/DECISIONS.md](docs/DECISIONS.md)

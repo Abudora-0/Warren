@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Logo } from "../components/Logo";
 import { digIn } from "../state/init";
 import { useRouter, type Route } from "../state/router";
 import "./NavRail.css";
@@ -18,15 +19,8 @@ const SECTION: Partial<Record<Route["screen"], Section>> = {
   settings: "settings",
 };
 
-const ICONS: Record<Section, ReactNode> = {
-  repos: (
-    <>
-      <path d="M7 13 16 7M7 13l10 5" />
-      <circle cx="6" cy="13" r="3.5" />
-      <circle cx="17" cy="6.5" r="3" />
-      <circle cx="17.5" cy="18" r="2.5" />
-    </>
-  ),
+/** Repos is home, so it wears the Warren logo. The others are line drawings. */
+const ICONS: Record<Exclude<Section, "repos">, ReactNode> = {
   new: (
     <>
       <path d="M4 20V11a8 8 0 0 1 16 0v9" />
@@ -71,9 +65,13 @@ export function NavRail() {
           aria-current={section === current ? "page" : undefined}
           onClick={open}
         >
-          <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-            {ICONS[section]}
-          </svg>
+          {section === "repos" ? (
+            <Logo size={36} />
+          ) : (
+            <svg className="rail__icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+              {ICONS[section]}
+            </svg>
+          )}
           {label}
         </button>
       ))}

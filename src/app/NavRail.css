@@ -34,7 +34,7 @@
   font-weight: 600;
 }
 
-.rail__item svg {
+.rail__icon {
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
