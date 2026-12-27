@@ -5,6 +5,7 @@ use std::io::Read;
 use std::time::Duration;
 
 use serde_json::Value;
+use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
 use ureq::Agent;
 
 use crate::error::{Result, WarrenError};
@@ -72,7 +73,14 @@ impl Http {
     }
 
     fn with_timeout(timeout: Duration) -> Self {
+        // Windows does the TLS and decides which certificates to trust. ureq never picks this
+        // up by itself, and panics on the first https address without it.
+        let tls = TlsConfig::builder()
+            .provider(TlsProvider::NativeTls)
+            .root_certs(RootCerts::PlatformVerifier)
+            .build();
         let config = Agent::config_builder()
+            .tls_config(tls)
             .timeout_global(Some(timeout))
             // GitHub explains its refusals in the body, so a 4xx is an answer, not a failure.
             .http_status_as_error(false)
@@ -211,11 +219,39 @@ mod tests {
         }
     }
 
+    // `cargo test real_github -- --ignored` before a release. The other tests never leave the PC.
+    #[test]
+    #[ignore = "reaches the real GitHub"]
+    fn real_github_answers_over_https() {
+        let reply = Http::new().get_if_changed("https://api.github.com/meta", "", None);
+        // No token is given, so any answer from GitHub proves the connection and certificates.
+        let status = reply.expect("could not reach GitHub").status;
+        assert!(matches!(status, 200 | 401 | 403), "{status}");
+    }
+
     #[test]
     fn keeps_only_the_end_of_a_long_answer() {
         let long = "a".repeat(100_000) + "the end";
         assert_eq!(tail(long.as_bytes(), 7).unwrap(), "the end");
         assert_eq!(tail(&b"short"[..], 100).unwrap(), "short");
+    }
+
+    // Real GitHub is https. Setting up the secure connection is what has to work here, so the
+    // other end only needs to hang up on it.
+    #[test]
+    fn an_https_address_is_answered_with_an_error_not_a_crash() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        thread::spawn(move || {
+            for stream in listener.incoming().flatten() {
+                drop(stream);
+            }
+        });
+
+        let said =
+            message(Http::new().get(&format!("https://127.0.0.1:{port}/user"), "gho_secret"));
+
+        assert!(said.starts_with("Could not reach GitHub."), "{said}");
     }
 
     #[test]
