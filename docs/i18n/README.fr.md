@@ -15,7 +15,7 @@
 <p align="center">
   <img src="https://img.shields.io/github/v/release/Abudora-0/Warren?color=a9d86e&labelColor=231a4a" alt="">
   <img src="https://img.shields.io/badge/platform-Windows-e6def5?labelColor=231a4a" alt="">
-  <img src="https://img.shields.io/badge/license-MIT-f2e3a4?labelColor=231a4a" alt="">
+  <img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-f2e3a4?labelColor=231a4a" alt="">
 </p>
 
 <p align="center">
@@ -58,4 +58,4 @@ Git doit être installé.
 
 - Ceci est une version courte. Le [README en anglais](../../README.md) contient tous les détails et la compilation.
 - Les signalements de bugs et les idées sont bienvenus : [CONTRIBUTING](../../CONTRIBUTING.md)
-- Licence : [MIT](../../LICENSE)
+- Licence : [PolyForm Noncommercial 1.0.0](../../LICENSE) (usage non commercial uniquement)

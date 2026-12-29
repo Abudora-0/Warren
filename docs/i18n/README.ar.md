@@ -17,7 +17,7 @@
 <p align="center">
   <img src="https://img.shields.io/github/v/release/Abudora-0/Warren?color=a9d86e&labelColor=231a4a" alt="">
   <img src="https://img.shields.io/badge/platform-Windows-e6def5?labelColor=231a4a" alt="">
-  <img src="https://img.shields.io/badge/license-MIT-f2e3a4?labelColor=231a4a" alt="">
+  <img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-f2e3a4?labelColor=231a4a" alt="">
 </p>
 
 <p align="center">
@@ -60,6 +60,6 @@
 
 - هذه نسخة مختصرة. تجد كل التفاصيل وطريقة البناء من المصدر في [README بالإنجليزية](../../README.md).
 - نرحب ببلاغات الأخطاء والأفكار: [CONTRIBUTING](../../CONTRIBUTING.md)
-- الرخصة: [MIT](../../LICENSE)
+- الرخصة: [PolyForm Noncommercial 1.0.0](../../LICENSE) (للاستخدام غير التجاري فقط)
 
 </div>

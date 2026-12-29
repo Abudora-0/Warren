@@ -19,7 +19,7 @@
   <img alt="Rust" src="https://img.shields.io/badge/Rust-backend-f2e3a4?labelColor=231a4a&logo=rust&logoColor=white">
   <img alt="React and TypeScript" src="https://img.shields.io/badge/React-TypeScript-a9d86e?labelColor=231a4a&logo=react&logoColor=white">
   <img alt="Local first" src="https://img.shields.io/badge/local-first-d9ceee?labelColor=231a4a">
-  <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-f2e3a4?labelColor=231a4a">
+  <img alt="PolyForm Noncommercial license" src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-f2e3a4?labelColor=231a4a">
 </p>
 
 <p align="center">
@@ -166,4 +166,4 @@ Bug reports, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING
 
 ## License
 
-Warren is released under the [MIT License](LICENSE).
+Warren is released under the [PolyForm Noncommercial License 1.0.0](LICENSE). You can use, change and share it for free for noncommercial purposes. Selling it or using it commercially is not allowed.

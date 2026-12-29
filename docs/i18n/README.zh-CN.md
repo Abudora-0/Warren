@@ -15,7 +15,7 @@
 <p align="center">
   <img src="https://img.shields.io/github/v/release/Abudora-0/Warren?color=a9d86e&labelColor=231a4a" alt="">
   <img src="https://img.shields.io/badge/platform-Windows-e6def5?labelColor=231a4a" alt="">
-  <img src="https://img.shields.io/badge/license-MIT-f2e3a4?labelColor=231a4a" alt="">
+  <img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-f2e3a4?labelColor=231a4a" alt="">
 </p>
 
 <p align="center">
@@ -58,4 +58,4 @@ Warren 会找到电脑上的每个 git 仓库并显示它们的状态，不需�
 
 - 这是简短版本。完整说明和编译方法请看[英文 README](../../README.md)。
 - 欢迎报告问题和提出建议：[CONTRIBUTING](../../CONTRIBUTING.md)
-- 许可证：[MIT](../../LICENSE)
+- 许可证：[PolyForm Noncommercial 1.0.0](../../LICENSE)（仅限非商业用途）

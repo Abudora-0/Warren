@@ -15,7 +15,7 @@
 <p align="center">
   <img src="https://img.shields.io/github/v/release/Abudora-0/Warren?color=a9d86e&labelColor=231a4a" alt="">
   <img src="https://img.shields.io/badge/platform-Windows-e6def5?labelColor=231a4a" alt="">
-  <img src="https://img.shields.io/badge/license-MIT-f2e3a4?labelColor=231a4a" alt="">
+  <img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-f2e3a4?labelColor=231a4a" alt="">
 </p>
 
 <p align="center">
@@ -58,4 +58,4 @@ Warren आपके पीसी पर हर git रेपो ढूँढत�
 
 - यह छोटा अनुवाद है। पूरी जानकारी और सोर्स से बनाने का तरीका [अंग्रेज़ी README](../../README.md) में है।
 - बग रिपोर्ट और सुझावों का स्वागत है: [CONTRIBUTING](../../CONTRIBUTING.md)
-- लाइसेंस: [MIT](../../LICENSE)
+- लाइसेंस: [PolyForm Noncommercial 1.0.0](../../LICENSE) (केवल गैर-व्यावसायिक उपयोग)
