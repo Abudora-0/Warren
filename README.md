@@ -7,9 +7,9 @@
 <p align="center">All your repos, one home.</p>
 
 <p align="center">
-  <a href="https://warren-psi.vercel.app">Website</a> |
-  <a href="https://warren-psi.vercel.app/download">Download for Windows</a> |
-  <a href="https://warren-psi.vercel.app/docs">Docs</a>
+  <a href="https://warren-git.vercel.app">Website</a> |
+  <a href="https://warren-git.vercel.app/download">Download for Windows</a> |
+  <a href="https://warren-git.vercel.app/docs">Docs</a>
 </p>
 
 <p align="center">
@@ -67,7 +67,7 @@ It uses the git you already have installed. It does not bundle its own.
 
 ## Install
 
-[Download the installer](https://warren-psi.vercel.app/download) and run it. Git has to be installed already.
+[Download the installer](https://warren-git.vercel.app/download) and run it. Git has to be installed already.
 
 The installer isn't code signed yet, so Windows SmartScreen may warn you. Choose More info, then Run anyway.
 

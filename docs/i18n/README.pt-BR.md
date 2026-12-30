@@ -7,9 +7,9 @@
 <p align="center">Todos os seus repositórios em uma só casa.</p>
 
 <p align="center">
-  <a href="https://warren-psi.vercel.app">Site</a> |
-  <a href="https://warren-psi.vercel.app/download">Baixar</a> |
-  <a href="https://warren-psi.vercel.app/docs">Guia</a>
+  <a href="https://warren-git.vercel.app">Site</a> |
+  <a href="https://warren-git.vercel.app/download">Baixar</a> |
+  <a href="https://warren-git.vercel.app/docs">Guia</a>
 </p>
 
 <p align="center">
@@ -50,7 +50,7 @@ Warren encontra cada repositório git do seu PC e mostra a situação de cada um
 
 ## Instalação
 
-[Baixe o instalador e abra](https://warren-psi.vercel.app/download). O arquivo não é assinado, então o Windows SmartScreen pode avisar na primeira vez. Escolha **Mais informações** e depois **Executar assim mesmo**.
+[Baixe o instalador e abra](https://warren-git.vercel.app/download). O arquivo não é assinado, então o Windows SmartScreen pode avisar na primeira vez. Escolha **Mais informações** e depois **Executar assim mesmo**.
 
 O Git precisa estar instalado.
 

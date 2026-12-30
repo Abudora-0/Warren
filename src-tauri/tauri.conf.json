@@ -37,7 +37,7 @@
     "active": true,
     "targets": ["nsis"],
     "publisher": "Abudora",
-    "homepage": "https://warren-psi.vercel.app",
+    "homepage": "https://warren-git.vercel.app",
     "copyright": "Copyright 2026 Abudora",
     "shortDescription": "All your repos, one home.",
     "longDescription": "Warren finds every git repo on your PC and shows where each one stands.",

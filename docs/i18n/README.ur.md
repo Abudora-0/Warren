@@ -9,9 +9,9 @@
 <p align="center">آپ کے تمام ریپو، ایک گھر میں۔</p>
 
 <p align="center">
-  <a href="https://warren-psi.vercel.app">ویب سائٹ</a> |
-  <a href="https://warren-psi.vercel.app/download">ڈاؤن لوڈ</a> |
-  <a href="https://warren-psi.vercel.app/docs">رہنما</a>
+  <a href="https://warren-git.vercel.app">ویب سائٹ</a> |
+  <a href="https://warren-git.vercel.app/download">ڈاؤن لوڈ</a> |
+  <a href="https://warren-git.vercel.app/docs">رہنما</a>
 </p>
 
 <p align="center">
@@ -52,7 +52,7 @@
 
 ## انسٹال کرنا
 
-‏[انسٹالر ڈاؤن لوڈ کریں اور چلائیں](https://warren-psi.vercel.app/download)۔ فائل پر ڈیجیٹل دستخط نہیں ہیں، اس لیے پہلی بار Windows SmartScreen خبردار کر سکتا ہے۔ **More info** اور پھر **Run anyway** چنیں۔
+‏[انسٹالر ڈاؤن لوڈ کریں اور چلائیں](https://warren-git.vercel.app/download)۔ فائل پر ڈیجیٹل دستخط نہیں ہیں، اس لیے پہلی بار Windows SmartScreen خبردار کر سکتا ہے۔ **More info** اور پھر **Run anyway** چنیں۔
 
 پہلے سے Git انسٹال ہونا چاہیے۔
 

@@ -7,9 +7,9 @@
 <p align="center">你所有的仓库，一个家。</p>
 
 <p align="center">
-  <a href="https://warren-psi.vercel.app">网站</a> |
-  <a href="https://warren-psi.vercel.app/download">下载</a> |
-  <a href="https://warren-psi.vercel.app/docs">使用指南</a>
+  <a href="https://warren-git.vercel.app">网站</a> |
+  <a href="https://warren-git.vercel.app/download">下载</a> |
+  <a href="https://warren-git.vercel.app/docs">使用指南</a>
 </p>
 
 <p align="center">
@@ -50,7 +50,7 @@ Warren 会找到电脑上的每个 git 仓库并显示它们的状态，不需�
 
 ## 安装
 
-[下载安装程序并运行](https://warren-psi.vercel.app/download)。安装程序没有代码签名，首次运行时 Windows SmartScreen 可能会提示。请选择**更多信息**，再选择**仍要运行**。
+[下载安装程序并运行](https://warren-git.vercel.app/download)。安装程序没有代码签名，首次运行时 Windows SmartScreen 可能会提示。请选择**更多信息**，再选择**仍要运行**。
 
 需要先安装 Git。
 
